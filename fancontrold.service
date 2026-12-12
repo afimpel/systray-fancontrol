@@ -1,5 +1,5 @@
 [Unit]
-Description=Fancontrol: ventiladores Auto/Máx/Mín (Dell T7610)
+Description=Fancontrol: ventiladores Auto/Mín/Mín-medio/Medio/Medio-máx/Máx (Dell T7610)
 After=multi-user.target
 
 [Service]

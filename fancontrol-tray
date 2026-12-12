@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fancontrol: Auto/Máx/Mín. Ícono en la bandeja de KDE (StatusNotifierItem) con la temperatura de CPU.
+"""Fancontrol: Auto/Mín/Mín-medio/Medio/Medio-máx/Máx. Ícono en la bandeja de KDE (StatusNotifierItem) con la temperatura de CPU.
 
 Clic o clic derecho: menú. No necesita root: le pide el modo al servicio fancontrold.
 --oculta es lo mismo (se acepta para el inicio con la sesión).
@@ -26,7 +26,7 @@ AUTOSTART = Path.home() / ".config/autostart/fancontrol.desktop"
 DESKTOP = f"""[Desktop Entry]
 Type=Application
 Name=Fancontrol
-Comment={_("Ventiladores: Auto / Máx / Mín")}
+Comment={_("Ventiladores: Auto / Mín / Mín-medio / Medio / Medio-máx / Máx")}
 Exec={RAIZ}/fancontrol-tray
 Icon=fancontrol
 Terminal=false

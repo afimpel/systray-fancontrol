@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.2.4 (2026-12-12)
+
+- El nombre pasa a mostrar los seis niveles, que se mantienen: «Fancontrol: Auto / Mín / Mín-medio / Medio / Medio-máx / Máx» en el título de los README, en el comentario del acceso directo y del inicio con la sesión, y en la descripción del servicio.
+- The name now shows all six levels, which stay: "Fancontrol: Auto / Min / Min-mid / Mid / Mid-max / Max" in the README titles, in the shortcut and session-autostart comment, and in the service description.
+
 ## 1.2.3 (2026-12-12)
 
 - Documentación con los cinco niveles medidos en el T7610: dos escalones reales, **bajo** (128 y 160) y **alto** (192, 224 y 255). Con 160 los ventiladores de chasis oscilan (250-2000 RPM) en lugar de estabilizarse. Los seis niveles se mantienen como alias; README, ayuda de la consola y prompts actualizados.

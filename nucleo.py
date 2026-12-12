@@ -17,7 +17,7 @@ EN = {  # español (idioma base) -> inglés; se usa si FANCONTROL_LANG, LC_ALL, 
     "fancontrold listo, modo auto": "fancontrold ready, mode auto",
     "Sin servicio: ejecutá ./instalar.sh": "No service: run ./instalar.sh", "Iniciar con la sesión": "Start with the session", "Agrupar PC y GPU": "Group PC and GPU",
     "Salir": "Quit", "Sin servicio fancontrold": "fancontrold service not available", "Conectando…": "Connecting…",
-    "Ventiladores: Auto / Máx / Mín": "Fans: Auto / Max / Min", "Mín cancelado: vuelve a Auto": "Min cancelled: back to Auto",
+    "Ventiladores: Auto / Mín / Mín-medio / Medio / Medio-máx / Máx": "Fans: Auto / Min / Min-mid / Mid / Mid-max / Max", "Mín cancelado: vuelve a Auto": "Min cancelled: back to Auto",
     "Fancontrol {}": "Fancontrol {}",
 }
 

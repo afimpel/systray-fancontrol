@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Fancontrol
-Comment=Ventiladores: Auto / Máx / Mín
-Comment[en]=Fans: Auto / Max / Min
+Comment=Ventiladores: Auto / Mín / Mín-medio / Medio / Medio-máx / Máx
+Comment[en]=Fans: Auto / Min / Min-mid / Mid / Mid-max / Max
 Exec=fancontrol-tray
 Icon=fancontrol
 Terminal=false

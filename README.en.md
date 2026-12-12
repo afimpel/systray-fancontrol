@@ -1,4 +1,4 @@
-# <img src="fancontrol.svg" width="40" align="top" alt=""> Fancontrol: Auto / Min / Mid / Max
+# <img src="fancontrol.svg" width="40" align="top" alt=""> Fancontrol: Auto / Min / Min-mid / Mid / Mid-max / Max
 
 [Español](README.md) · **English**
 
