@@ -57,7 +57,7 @@ sudo ./instalar.sh        # service + icon + /usr/bin/fancontrol
 ```
 
 Needs Python 3 with the system PyGObject and pycairo. Uninstall: `sudo ./desinstalar.sh`.
-The installer also adds `/etc/sudoers.d/fancontrol-wheel` (passwordless `sudo fancontrol` for the `wheel` group), validated with `visudo`.
+The installer also adds `/etc/sudoers.d/zz-fancontrol-wheel` (passwordless `sudo fancontrol` for the `wheel` group), validated with `visudo`.
 
 ## Pending / not tested
 

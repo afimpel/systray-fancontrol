@@ -18,10 +18,13 @@ install -m644 "$aqui/fancontrold.service" /etc/systemd/system/fancontrold.servic
 install -Dm644 "$aqui/fancontrol.svg" /usr/share/icons/hicolor/scalable/apps/fancontrol.svg
 install -Dm644 "$aqui/fancontrol.desktop" /usr/share/applications/fancontrol.desktop
 sed -i "s|^Exec=.*|Exec=$aqui/fancontrol-tray|" /usr/share/applications/fancontrol.desktop
-# sudo sin clave para el grupo wheel (el comando es root:root y no editable por el usuario)
+# sudo sin clave para el grupo wheel (el comando es root:root y no editable por el usuario).
+# sudo usa la ÚLTIMA regla que coincide y lee sudoers.d en orden alfabético: el archivo va con "zz-" para quedar después
+# de reglas generales como "%wheel ALL=(ALL:ALL) ALL" (/etc/sudoers.d/wheel), que si no lo pisarían y volverían a pedir clave.
+rm -f /etc/sudoers.d/fancontrol-wheel
 tmp="$(mktemp)"
 echo '%wheel ALL=(ALL) NOPASSWD: /usr/bin/fancontrol' > "$tmp"
-visudo -cf "$tmp" >/dev/null && install -m440 -o root -g root "$tmp" /etc/sudoers.d/fancontrol-wheel
+visudo -cf "$tmp" >/dev/null && install -m440 -o root -g root "$tmp" /etc/sudoers.d/zz-fancontrol-wheel
 rm -f "$tmp"
 systemctl daemon-reload
 systemctl enable fancontrold.service

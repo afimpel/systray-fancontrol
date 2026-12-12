@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.1.1 (2026-12-12)
+
+- Corrección: el sudoers sin clave se instala como `zz-fancontrol-wheel`; con el nombre anterior, `/etc/sudoers.d/wheel` (`%wheel ALL=(ALL:ALL) ALL`) se leía después y lo pisaba.
+- Fix: the passwordless sudoers file is installed as `zz-fancontrol-wheel`; under the old name, `/etc/sudoers.d/wheel` (`%wheel ALL=(ALL:ALL) ALL`) was read later and overrode it.
+
 ## 1.1.0 (2026-12-12)
 
 - Versión en inglés: la interfaz (consola, bandeja, servicio, instalador) habla inglés según `LANG`/`LC_ALL` o `FANCONTROL_LANG=en`; la consola acepta `all` y `chassis`. Documentos en inglés: `README.en.md`, `prompt.en.md` y capturas `menu-en.png` / `tooltip-en.png`.

@@ -100,7 +100,7 @@ Consola y bandeja hablan con el servicio por un **socket local** (Unix socket en
 
 - Un `instalar.sh` (en bash) que se corre con `sudo` y **copia** el servicio a `/usr/local/lib/…`: root no debe ejecutar código que mi usuario pueda editar.
 - Deja el comando en `/usr/bin` apuntando a esa copia, la unidad de systemd, el ícono y el acceso del menú.
-- Si quiero `sudo` sin clave para el comando: una línea en `/etc/sudoers.d/` **validada con `visudo -cf`** antes de instalarla, y solo para ese comando (que es de root, no editable por mí).
+- Si quiero `sudo` sin clave para el comando: una línea en `/etc/sudoers.d/` **validada con `visudo -cf`** antes de instalarla, y solo para ese comando (que es de root, no editable por mí). **sudo usa la última regla que coincide y lee `sudoers.d` en orden alfabético**: revisá los archivos que ya hay (por ejemplo uno con `%wheel ALL=(ALL:ALL) ALL`) y poné el nuevo con un nombre que quede después (`zz-…`), o seguirá pidiendo clave.
 - Un `desinstalar.sh` que lo quite todo y deje los ventiladores en Auto.
 - Un archivo `VERSION` en la raíz (solo `X.Y.Z`, que el código lee de ahí), un `CHANGELOG.md`, README y licencia MIT.
 

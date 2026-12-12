@@ -100,7 +100,7 @@ Console and tray talk to the service through a **local socket** (Unix socket und
 
 - An `instalar.sh` (in bash) run with `sudo` that **copies** the service to `/usr/local/lib/…`: root must not run code that my user can edit.
 - It puts the command in `/usr/bin` pointing at that copy, plus the systemd unit, the icon and the menu entry.
-- If I want passwordless `sudo` for the command: one line in `/etc/sudoers.d/` **validated with `visudo -cf`** before installing it, and only for that command (which is root-owned, not editable by me).
+- If I want passwordless `sudo` for the command: one line in `/etc/sudoers.d/` **validated with `visudo -cf`** before installing it, and only for that command (which is root-owned, not editable by me). **sudo uses the last matching rule and reads `sudoers.d` in alphabetical order**: check the files already there (for example one with `%wheel ALL=(ALL:ALL) ALL`) and name the new one so it sorts after them (`zz-…`), or it will keep asking for a password.
 - An `desinstalar.sh` that removes everything and leaves the fans in Auto.
 - A `VERSION` file at the root (just `X.Y.Z`, which the code reads from there), a `CHANGELOG.md`, a README and an MIT license.
 
