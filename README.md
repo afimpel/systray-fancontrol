@@ -16,6 +16,10 @@ dibujado con Qt y el estilo Breeze. En el momento de la captura la GPU estaba en
 
 ![Menú de la bandeja](capturas/menu.png)
 
+Tooltip del ícono, con el modo, las temperaturas y las RPM de cada ventilador (misma técnica: el texto real que publica el programa):
+
+![Tooltip](capturas/tooltip.png)
+
 Ícono de la bandeja, con la temperatura de CPU y un color por nivel:
 
 | <img src="capturas/icono-auto.png" width="48" alt="Auto"> | <img src="capturas/icono-min.png" width="48" alt="Mín"> | <img src="capturas/icono-minmid.png" width="48" alt="Mín-medio"> | <img src="capturas/icono-mid.png" width="48" alt="Medio"> | <img src="capturas/icono-midmax.png" width="48" alt="Medio-máx"> | <img src="capturas/icono-max.png" width="48" alt="Máx"> | <img src="capturas/icono-mixto.png" width="48" alt="Mixto"> |
