@@ -62,13 +62,13 @@ En Linux:
 
 Antes de armar nada, una prueba supervisada. Preparame el script y pasame el comando exacto `! sudo bash …`. Debe:
 
-1. Poner `pwm*_enable` en manual y llevar los ventiladores a 255, 192, 128 y 64 (o lo que corresponda a mi driver), midiendo `fan*_input` y la temperatura cada pocos segundos.
+1. Poner `pwm*_enable` en manual y llevar los ventiladores a **cada valor que después vayas a ofrecer como nivel** (en el original: 255, 224, 192, 160, 128 y 64), esperando a que las RPM se estabilicen (~30 s por escalón) y midiendo `fan*_input` y la temperatura cada pocos segundos.
 2. Restaurar el modo automático al salir, pase lo que pase.
 3. Dejar un log que yo pueda mostrarte.
 
 Con el log, concluí:
 
-- **Cuántos escalones reales hay.** En Dell no hay PWM continuo: valores intermedios se redondean al escalón de abajo o de arriba, y los menores al mínimo se redondean a ese mínimo.
+- **Cuántos escalones reales hay.** En Dell no hay PWM continuo: valores intermedios se redondean al escalón de abajo o de arriba, y los menores al mínimo se redondean a ese mínimo. En el T7610 medido hay solo dos manuales: bajo (128) y alto (192 y 255 dieron lo mismo). Ofrecé como niveles distintos **solo los que midas distintos**.
 - **Qué ventiladores se mueven juntos** y cuáles por separado.
 - **Si la BIOS/EC pisa el valor** a los pocos segundos. Si lo pisa, hay que reaplicarlo en un bucle.
 - **El mínimo seguro** (el escalón más bajo con RPM > 0) y **el máximo**.
@@ -85,9 +85,9 @@ Separá en tres piezas. Esto es lo que más pesa en el diseño:
    - Al detenerse (señal o `ExecStopPost`) deja **todo en Auto**. Si la bandeja se cae, los ventiladores no pueden quedar en Mín.
 2. **Consola sin privilegios.** `fancontrol <nivel> [objetivo]`.
    - Niveles: `auto min minmid mid midmax max` (los escalones entre el piso medido y 255).
-   - Objetivos: `todos` (por defecto), `cpu`, `chasis`, `gpu` y el número de cada ventilador.
+   - Objetivos: `pc` (por defecto: los ventiladores del equipo, sin la GPU), `gpu`, `todos` (PC + GPU), `cpu`, `chasis` y el número de cada ventilador. Lo general va **separado en PC y GPU**: no mezcles el ventilador de la GPU en el "todos" por defecto.
    - Sin argumentos muestra modo, temperaturas y RPM. Código de salida distinto de cero si falla (para scripts) y `2` si el uso es inválido.
-3. **Bandeja.** Ícono con la temperatura de CPU y un color por nivel; menú con los niveles en general (radio) y un submenú por ventilador con su RPM y su nivel; temperaturas; "Iniciar con la sesión"; Salir.
+3. **Bandeja.** **Dos íconos, PC y GPU**, cada uno con su menú y su tooltip. PC: temperatura de CPU, un color por nivel, los niveles (radio), un submenú por ventilador con su RPM y su nivel, temperaturas, "Agrupar PC y GPU", "Iniciar con la sesión" y Salir. GPU: su temperatura y los niveles. Opción `agrupar=si|no` en un archivo de configuración del usuario (por defecto `no`): `si` deja un solo ícono con los dos bloques; para tener varios íconos en un proceso, cada uno necesita su propia ruta D-Bus (ícono y menú).
    - Linux con KDE: StatusNotifierItem + `com.canonical.dbusmenu`. En Wayland los íconos de bandeja de GTK 3 no sirven.
    - Linux con GNOME: necesita una extensión; si no la quiero, proponeme solo la consola.
    - Windows: área de notificación. macOS: barra de menú.
@@ -107,7 +107,7 @@ Consola y bandeja hablan con el servicio por un **socket local** (Unix socket en
 ## Errores que ya cometimos (no los repitas)
 
 - **Escribir 0.** En Dell es ventilador parado. Piso medido, siempre.
-- **Asumir que 64 y 255 dan escalones distintos.** En Dell, 64 y 128 dieron lo mismo. Los niveles intermedios hay que medirlos antes de prometerlos.
+- **Asumir que 64 y 255 dan escalones distintos.** En Dell, 64 y 128 dieron lo mismo. Y 192 dio lo mismo que 255 (el escalón alto, a ~5800 RPM). Los niveles intermedios hay que medirlos antes de prometerlos; si no se distinguen, no los ofrezcas como niveles distintos.
 - **Dejar el modo manual si algo falla.** Todo cambio manual tiene que tener su vuelta a Auto: al salir, al detener el servicio y por temperatura.
 - **Que el servicio dependa del disco del proyecto.** Si el repo está en un disco externo que no monta al arrancar, el servicio no arranca. Por eso se copia a `/usr/local/lib`.
 - **Buscar el chip por `hwmonN`.** Cambia entre arranques; buscá por `name`.

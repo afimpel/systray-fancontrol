@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.2.1 (2026-12-12)
+
+- Documentación de los escalones corregida con lo medido en el T7610: 128 = bajo; 192 y 255 = alto (192 dio ~5800/4600 RPM, igual que Máx); 160 y 224 sin medir. Los 6 niveles se mantienen, pero README, ayuda de la consola y prompts avisan que Medio no es una velocidad intermedia. Prompts actualizados: objetivo `pc`, dos íconos, opción `agrupar`.
+- Step documentation corrected with what was measured on the T7610: 128 = low; 192 and 255 = high (192 gave ~5800/4600 RPM, same as Max); 160 and 224 not measured. The 6 levels stay, but the README, console help and prompts warn that Mid is not an intermediate speed. Prompts updated: `pc` target, two icons, `agrupar` option.
+
 ## 1.2.0 (2026-12-12)
 
 - Lo general se separa en PC y GPU: nuevo objetivo `pc` (ventiladores Dell, CPU + chasis) que ahora es el predeterminado de la consola; `todos` sigue incluyendo la GPU. La bandeja tiene dos iconos, cada uno con su menú y su tooltip: PC (CPU + chasis, con el menú por ventilador) y GPU; el estado de la consola muestra "PC … · GPU …". Opción `agrupar=si|no` en `~/.config/fancontrol/tray.conf` (o el ítem «Agrupar PC y GPU» del menú): `si` deja un solo ícono con los dos bloques; por defecto `no`. Hay que volver a correr `./instalar.sh` (el servicio acepta `pc`).

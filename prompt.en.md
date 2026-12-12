@@ -62,13 +62,13 @@ On Linux:
 
 Before building anything, a supervised test. Prepare the script and give me the exact `! sudo bash …` command. It must:
 
-1. Set `pwm*_enable` to manual and drive the fans to 255, 192, 128 and 64 (or whatever fits my driver), measuring `fan*_input` and the temperature every few seconds.
+1. Set `pwm*_enable` to manual and drive the fans to **every value you will later offer as a level** (in the original: 255, 224, 192, 160, 128 and 64), waiting for the RPM to settle (~30 s per step) and measuring `fan*_input` and the temperature every few seconds.
 2. Restore automatic mode on exit, no matter what.
 3. Leave a log I can show you.
 
 From the log, conclude:
 
-- **How many real steps there are.** Dell has no continuous PWM: intermediate values round to the step below or above, and values under the minimum round up to it.
+- **How many real steps there are.** Dell has no continuous PWM: intermediate values round to the step below or above, and values under the minimum round up to it. On the measured T7610 there are only two manual steps: low (128) and high (192 and 255 gave the same). Offer as distinct levels **only those you measure as distinct**.
 - **Which fans move together** and which separately.
 - **Whether the BIOS/EC overrides the value** after a few seconds. If it does, it must be reapplied in a loop.
 - **The safe minimum** (the lowest step with RPM > 0) and **the maximum**.
@@ -84,10 +84,10 @@ Split it into three pieces. This weighs the most in the design:
    - **Failsafe:** if the temperature crosses a threshold, everything that is not at maximum goes back to Auto and notifies. CPU threshold according to the processor (the original uses 65°) and a separate one for the GPU (75°). Each fan watches the temperature of its own chip.
    - On stop (signal or `ExecStopPost`) it leaves **everything in Auto**. If the tray dies, the fans must not be left at Min.
 2. **Unprivileged console.** `fancontrol <level> [target]`.
-   - Levels: `auto min minmid mid midmax max` (the steps between the measured floor and 255).
-   - Targets: `all` (default), `cpu`, `chassis`, `gpu` and each fan's number.
+   - Levels: `auto min minmid mid midmax max` (the steps between the measured floor and 255; if some turn out equal, don't offer them as different).
+   - Targets: `pc` (default: the machine's fans, without the GPU), `gpu`, `all` (PC + GPU), `cpu`, `chassis` and each fan's number. General controls are **split into PC and GPU**: don't mix the GPU fan into the default "all".
    - With no arguments it shows mode, temperatures and RPM. Non-zero exit code on failure (for scripts) and `2` on invalid usage.
-3. **Tray.** Icon with the CPU temperature and one color per level; a menu with the levels for all fans (radio) and a submenu per fan with its RPM and its level; temperatures; "Start with the session"; Quit.
+3. **Tray.** **Two icons, PC and GPU**, each with its own menu and tooltip. PC: CPU temperature, one color per level, the levels (radio), a submenu per fan with its RPM and level, temperatures, "Group PC and GPU", "Start with the session" and Quit. GPU: its temperature and the levels. An `agrupar=si|no` option in a per-user config file (default `no`): `si` gives a single icon with both blocks; to have several icons in one process, each needs its own D-Bus path (icon and menu).
    - Linux with KDE: StatusNotifierItem + `com.canonical.dbusmenu`. On Wayland, GTK 3 tray icons don't work.
    - Linux with GNOME: needs an extension; if I don't want it, propose the console only.
    - Windows: notification area. macOS: menu bar.
@@ -107,7 +107,7 @@ Console and tray talk to the service through a **local socket** (Unix socket und
 ## Mistakes we already made (don't repeat them)
 
 - **Writing 0.** On Dell that's a stopped fan. Always the measured floor.
-- **Assuming 64 and 255 give different steps.** On Dell, 64 and 128 gave the same. Intermediate levels must be measured before promising them.
+- **Assuming 64 and 255 give different steps.** On Dell, 64 and 128 gave the same. 192 gave the same as 255 (the high step, ~5800 RPM). Intermediate levels must be measured before promising them; if they can't be told apart, don't offer them as distinct levels.
 - **Leaving manual mode if something fails.** Every manual change needs its way back to Auto: on exit, on service stop, and by temperature.
 - **Making the service depend on the project's disk.** If the repo is on an external drive that isn't mounted at boot, the service won't start. That's why it's copied to `/usr/local/lib`.
 - **Looking up the chip by `hwmonN`.** It changes between boots; look up by `name`.
