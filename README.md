@@ -9,6 +9,19 @@ Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4
   `sudo` no hace falta: el servicio acepta a tu usuario y a root.
 - `fancontrol-tray`: ícono con la temperatura de CPU (verde Auto, rojo Máx, azul Mín) y menú con los tres modos y las RPM.
 
+## Capturas
+
+Menú de la bandeja con el submenú de un ventilador. Es el árbol real del menú (`com.canonical.dbusmenu`) del programa en marcha,
+dibujado con Qt y el estilo Breeze. En el momento de la captura la GPU estaba en Medio-máx y el resto en Auto.
+
+![Menú de la bandeja](capturas/menu.png)
+
+Ícono de la bandeja, con la temperatura de CPU y un color por nivel:
+
+| <img src="capturas/icono-auto.png" width="48" alt="Auto"> | <img src="capturas/icono-min.png" width="48" alt="Mín"> | <img src="capturas/icono-minmid.png" width="48" alt="Mín-medio"> | <img src="capturas/icono-mid.png" width="48" alt="Medio"> | <img src="capturas/icono-midmax.png" width="48" alt="Medio-máx"> | <img src="capturas/icono-max.png" width="48" alt="Máx"> | <img src="capturas/icono-mixto.png" width="48" alt="Mixto"> |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Auto | Mín | Mín-medio | Medio | Medio-máx | Máx | Mixto |
+
 ## Modos (medidos en el equipo)
 
 | Modo | Qué hace | RPM aprox. (CPU / chasis) |
