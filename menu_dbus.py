@@ -15,6 +15,7 @@ XML = """<node><interface name="com.canonical.dbusmenu">
   <method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
   <method name="AboutToShowGroup"><arg type="ai" direction="in"/><arg type="ai" direction="out"/><arg type="ai" direction="out"/></method>
   <signal name="LayoutUpdated"><arg type="u"/><arg type="i"/></signal>
+  <signal name="ItemsPropertiesUpdated"><arg type="a(ia{sv})"/><arg type="a(ias)"/></signal>
 </interface></node>"""
 
 
@@ -57,13 +58,28 @@ class Menu:
         nodos[0] = (self.nodos[0][0], armar(items, ()), None)
         firma = {i: ({k: v.unpack() for k, v in p.items()}, h) for i, (p, h, _) in nodos.items()}
         self.nodos = nodos
-        if firma != self.firma:
-            vieja, self.firma, self.rev = self.firma or {}, firma, self.rev + 1
-            # KDE guarda cada submenú por separado: hay que avisar por cada uno que cambió
-            for i, (_, hijos) in sorted(firma.items()):
-                if (hijos or i == 0) and (i not in vieja or vieja[i][1] != hijos
-                                          or any(vieja[h][0] != firma[h][0] for h in hijos)):
-                    self.bus.emit_signal(None, self.RUTA, self.IFAZ, "LayoutUpdated", GLib.Variant("(ui)", (self.rev, i)))
+        if firma == self.firma:
+            return
+        vieja, self.firma = self.firma or {}, firma
+        # Estructura (ítems nuevos o que se fueron): LayoutUpdated, uno por cada padre que cambió.
+        # KDE guarda cada submenú por separado, y al recibirlo reconstruye ese submenú: con un menú abierto parpadea.
+        padres = [i for i, (_h, hijos) in sorted(firma.items())
+                  if (hijos or i == 0) and (i not in vieja or vieja[i][1] != hijos)]
+        # Solo cambió el texto, el tilde o si está activo (las RPM cambian en cada refresco): ItemsPropertiesUpdated,
+        # que actualiza esos ítems sin reconstruir nada.
+        cambios, raiz = [], False
+        for i, (props, _h) in firma.items():
+            if i in vieja and vieja[i][0] != props:
+                if vieja[i][0].keys() != props.keys():
+                    raiz = True  # cambió el tipo de ítem (un ítem pierde o gana propiedades): se rearma todo
+                cambios.append((i, {k: v for k, v in nodos[i][0].items() if vieja[i][0].get(k) != props[k]}))
+        if padres or raiz:
+            self.rev += 1
+            for i in ([0] if raiz else padres):
+                self.bus.emit_signal(None, self.RUTA, self.IFAZ, "LayoutUpdated", GLib.Variant("(ui)", (self.rev, i)))
+        if cambios and not raiz:
+            self.bus.emit_signal(None, self.RUTA, self.IFAZ, "ItemsPropertiesUpdated",
+                                 GLib.Variant("(a(ia{sv})a(ias))", (cambios, [])))
 
     def arbol(self, i, nivel):
         p, hijos, _ = self.nodos.get(i, ({}, [], None))

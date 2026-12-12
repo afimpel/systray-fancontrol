@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.2.2 (2026-12-12)
+
+- Corrección: el menú de la bandeja se redibujaba entero cada ~3 s (las RPM de las etiquetas cambian en cada refresco y se emitía `LayoutUpdated` por la raíz y por cada submenú), con lo que un menú o submenú abierto parpadeaba o se cerraba. Ahora los cambios de texto, tilde o estado se mandan como `ItemsPropertiesUpdated` y `LayoutUpdated` solo sale si cambia la estructura (por ejemplo, cae o vuelve el servicio).
+- Fix: the tray menu was fully redrawn every ~3 s (the RPM in the labels change on each refresh and `LayoutUpdated` was emitted for the root and every submenu), so an open menu or submenu flickered or closed. Text, check-state and enabled changes are now sent as `ItemsPropertiesUpdated`, and `LayoutUpdated` is only emitted when the structure changes (for example, the service goes down or comes back).
+
 ## 1.2.1 (2026-12-12)
 
 - Documentación de los escalones corregida con lo medido en el T7610: 128 = bajo; 192 y 255 = alto (192 dio ~5800/4600 RPM, igual que Máx); 160 y 224 sin medir. Los 6 niveles se mantienen, pero README, ayuda de la consola y prompts avisan que Medio no es una velocidad intermedia. Prompts actualizados: objetivo `pc`, dos íconos, opción `agrupar`.
