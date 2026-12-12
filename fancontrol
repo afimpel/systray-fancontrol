@@ -13,7 +13,7 @@ AYUDA_ES = f"""Fancontrol {VERSION}
     objetivo  pc (por defecto: CPU + chasis) | gpu | todos (PC + GPU) | cpu | chasis | 1-4 (un ventilador)
   Ej: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid gpu   ·   fancontrol mid 3
   Niveles 0-5 = PWM lineal (nivel x 51), con piso en 128 (Dell no admite menos sin parar el ventilador).
-  min=128 minmid=160 mid=192 midmax=224 max=255 (Dell T7610, medido: 128 = bajo, 192 y 255 = alto; 160 y 224 sin medir).
+  min=128 minmid=160 mid=192 midmax=224 max=255 (Dell T7610, medido: 128 y 160 = bajo, 192/224/255 = alto).
   Con la CPU >= 65 grados todo lo que no sea max vuelve a auto.
   fancontrol --version"""
 
@@ -24,7 +24,7 @@ AYUDA_EN = f"""Fancontrol {VERSION}
     target    pc (default: CPU + chassis) | gpu | all (PC + GPU) | cpu | chassis | 1-4 (a single fan)
   E.g.: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid gpu   ·   fancontrol mid 3
   Levels 0-5 = linear PWM (level x 51), floored at 128 (a Dell does not go lower without stopping the fan).
-  min=128 minmid=160 mid=192 midmax=224 max=255 (Dell T7610, measured: 128 = low, 192 and 255 = high; 160 and 224 not measured).
+  min=128 minmid=160 mid=192 midmax=224 max=255 (Dell T7610, measured: 128 and 160 = low, 192/224/255 = high).
   With the CPU >= 65 degrees, everything that is not max goes back to auto.
   fancontrol --version"""
 AYUDA = AYUDA_EN if _("Auto") == "Auto" and _("Máx") == "Max" else AYUDA_ES

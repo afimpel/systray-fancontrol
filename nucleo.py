@@ -86,7 +86,7 @@ def pedir(orden, ruta=SOCKET):
     return r
 
 
-# nivel -> PWM. Dell trabaja por escalones: en el T7610 medido: 128 = bajo; 192 y 255 = alto; 160 y 224 sin medir.
+# nivel -> PWM. Dell trabaja por escalones: en el T7610 medido: 128 y 160 = bajo; 192, 224 y 255 = alto (dos escalones reales).
 PWM_NIVEL = {"min": "128", "minmid": "160", "mid": "192", "midmax": "224", "max": "255"}
 NIVELES = {"auto": "auto", **PWM_NIVEL, **{str(i): str(max(i * 51, 128)) for i in range(6)}}  # 0-5 lineal; 0 = el mínimo seguro
 ETIQUETA = {"auto": "Auto", "128": "Mín", "160": "Mín-medio", "192": "Medio", "224": "Medio-máx", "255": "Máx"}

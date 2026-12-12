@@ -10,7 +10,7 @@ The interface speaks English when the system language is English (`LANG=en_*`) o
   Level: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (or `0`-`5`). Target: `pc` (default: CPU + chassis), `gpu`, `all` (PC + GPU), `cpu`, `chassis` or `1`-`4` (a single fan).
   E.g. `sudo fancontrol max cpu`, `fancontrol auto`. The Spanish targets `todos` and `chasis` also work.
   Levels 0-5 are linear PWM (level × 51) floored at 128; 0 applies the safe minimum (it never stops a fan).
-  **Note:** on the T7610 only two steps were measured (low at 128, high at 192 and 255); Mid is not an intermediate speed, and 160 and 224 are not measured.
+  **Note:** on the T7610 there are only two manual steps, measured across all 5 levels: **low** (128 and 160) and **high** (192, 224 and 255). The middle levels are not intermediate speeds.
   `sudo` is not needed: the service accepts your user and root.
 - `fancontrol-tray`: two tray icons, each with its own menu: **PC** (CPU temperature, one color per level, the 6 levels and a submenu per fan with its RPM) and **GPU** (its temperature and the 6 levels). With `agrupar=si` in `~/.config/fancontrol/tray.conf` (or the "Group PC and GPU" menu item, which restarts the tray) you get a single icon with PC and GPU blocks in the same menu. Default: separate.
 
@@ -43,11 +43,11 @@ Tray icon, with the CPU temperature and one color per level:
 |---|---|---|
 | Auto | BIOS control (`pwm_enable=2`) | 3600 / 2550 at idle |
 | Max | Manual, `pwm=255` | 5750·5650 / 4250 |
-| Min | Manual, `pwm=128` (the lowest step; never 0 = stopped) | 1000 / 650 |
-| Mid | Manual, `pwm=192` | 5800·5690 / 4600·4535 (**the same high step as Max**) |
-| Min-mid, Mid-max | Manual, `pwm=160` and `224` | not measured |
+| Min | Manual, `pwm=128` (low step; never 0 = stopped) | 1000 / 650 |
+| Min-mid | Manual, `pwm=160` | ~830 / **unstable** (250-2000): low step, worse than Min on the chassis fans |
+| Mid, Mid-max | Manual, `pwm=192` and `224` | 5800·5700 / 4600·4550 (**the same high step as Max**) |
 
-Dell has no continuous PWM: it works in steps, and values below 128 are rounded up to 128. At 192 the machine already jumps to the high step (it rose within 6 s and stayed), so in practice there are **Auto, Min (low) and Mid/Max (high)**; the intermediate levels are kept in case another model tells them apart.
+Dell has no continuous PWM: it works in steps, and values below 128 are rounded up to 128. The cut between low and high lies between 160 and 192 (at 192 the machine rises within ~6 s and stays), so in practice there are **Auto, low (Min, Min-mid) and high (Mid, Mid-max, Max)**. The intermediate levels are kept as aliases, for compatibility and in case another model tells them apart.
 
 ## Safety
 

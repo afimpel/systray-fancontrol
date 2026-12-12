@@ -7,7 +7,7 @@ Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4
 - `fancontrold`: servicio systemd (root). Aplica el modo y vigila la temperatura.
 - `fancontrol <nivel> [objetivo]` (en `/usr/bin`): consola. Sin argumentos muestra modo, temperaturas y RPM.
   Nivel: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (o `0`-`5`). Objetivo: `pc` (por defecto: CPU + chasis), `gpu`, `todos` (PC + GPU), `cpu`, `chasis` o `1`-`4` (un ventilador); en inglés también `all` y `chassis`. Ej: `sudo fancontrol max cpu`, `fancontrol auto`.
-  Los niveles 0-5 son PWM lineal (nivel × 51) con piso en 128; el 0 aplica el mínimo seguro (nunca para el ventilador). **Ojo:** en el T7610 los escalones medidos son solo dos (bajo con 128, alto con 192 y 255); Medio no es una velocidad intermedia, y 160 y 224 no están medidos.
+  Los niveles 0-5 son PWM lineal (nivel × 51) con piso en 128; el 0 aplica el mínimo seguro (nunca para el ventilador). **Ojo:** en el T7610 hay solo dos escalones manuales, medidos en los 5 niveles: **bajo** (128 y 160) y **alto** (192, 224 y 255). Los niveles del medio no son velocidades intermedias.
   `sudo` no hace falta: el servicio acepta a tu usuario y a root.
 - `fancontrol-tray`: dos íconos en la bandeja, cada uno con su menú: **PC** (temperatura de CPU, color por nivel, los 6 niveles y un submenú por ventilador con su RPM) y **GPU** (su temperatura y los 6 niveles). Con `agrupar=si` en `~/.config/fancontrol/tray.conf` (o el ítem «Agrupar PC y GPU» del menú, que reinicia la bandeja) queda un solo ícono con los bloques PC y GPU en el mismo menú. Por defecto: separados.
 
@@ -42,11 +42,11 @@ En inglés: [menú PC](capturas/menu-en.png), [menú GPU](capturas/menu-gpu-en.p
 |---|---|---|
 | Auto | Control de la BIOS (`pwm_enable=2`) | 3600 / 2550 en reposo |
 | Máx | Manual, `pwm=255` | 5750·5650 / 4250 |
-| Mín | Manual, `pwm=128` (el escalón más bajo; nunca 0 = parado) | 1000 / 650 |
-| Medio | Manual, `pwm=192` | 5800·5690 / 4600·4535 (**el mismo escalón alto que Máx**) |
-| Mín-medio, Medio-máx | Manual, `pwm=160` y `224` | sin medir |
+| Mín | Manual, `pwm=128` (escalón bajo; nunca 0 = parado) | 1000 / 650 |
+| Mín-medio | Manual, `pwm=160` | ~830 / **inestable** (250-2000): escalón bajo, peor que Mín en el chasis |
+| Medio, Medio-máx | Manual, `pwm=192` y `224` | 5800·5700 / 4600·4550 (**el mismo escalón alto que Máx**) |
 
-Dell no tiene PWM continuo: son escalones, y valores menores a 128 se redondean a 128. Con 192 el equipo ya sube al escalón alto (subió en 6 s y se mantuvo), así que en la práctica hay **Auto, Mín (bajo) y Medio/Máx (alto)**; los niveles intermedios se dejan por si otro modelo los distingue.
+Dell no tiene PWM continuo: son escalones, y valores menores a 128 se redondean a 128. El corte entre bajo y alto está entre 160 y 192 (con 192 el equipo sube en ~6 s y se mantiene), así que en la práctica hay **Auto, bajo (Mín, Mín-medio) y alto (Medio, Medio-máx, Máx)**. Los niveles intermedios se dejan como alias, por compatibilidad y por si otro modelo los distingue.
 
 ## Seguridad
 

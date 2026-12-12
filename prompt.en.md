@@ -68,7 +68,7 @@ Before building anything, a supervised test. Prepare the script and give me the 
 
 From the log, conclude:
 
-- **How many real steps there are.** Dell has no continuous PWM: intermediate values round to the step below or above, and values under the minimum round up to it. On the measured T7610 there are only two manual steps: low (128) and high (192 and 255 gave the same). Offer as distinct levels **only those you measure as distinct**.
+- **How many real steps there are.** Dell has no continuous PWM: intermediate values round to the step below or above, and values under the minimum round up to it. On the measured T7610 there are only two manual steps: low (128 and 160; at 160 the chassis fans hunted without settling) and high (192, 224 and 255 gave the same). Offer as distinct levels **only those you measure as distinct**.
 - **Which fans move together** and which separately.
 - **Whether the BIOS/EC overrides the value** after a few seconds. If it does, it must be reapplied in a loop.
 - **The safe minimum** (the lowest step with RPM > 0) and **the maximum**.
@@ -107,7 +107,7 @@ Console and tray talk to the service through a **local socket** (Unix socket und
 ## Mistakes we already made (don't repeat them)
 
 - **Writing 0.** On Dell that's a stopped fan. Always the measured floor.
-- **Assuming 64 and 255 give different steps.** On Dell, 64 and 128 gave the same. 192 gave the same as 255 (the high step, ~5800 RPM). Intermediate levels must be measured before promising them; if they can't be told apart, don't offer them as distinct levels.
+- **Assuming 64 and 255 give different steps.** On Dell, 64 and 128 gave the same. 192 and 224 gave the same as 255 (the high step, ~5800 RPM), while 160 stayed on the low one. Intermediate levels must be measured before promising them; if they can't be told apart, don't offer them as distinct levels.
 - **Leaving manual mode if something fails.** Every manual change needs its way back to Auto: on exit, on service stop, and by temperature.
 - **Making the service depend on the project's disk.** If the repo is on an external drive that isn't mounted at boot, the service won't start. That's why it's copied to `/usr/local/lib`.
 - **Looking up the chip by `hwmonN`.** It changes between boots; look up by `name`.

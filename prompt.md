@@ -68,7 +68,7 @@ Antes de armar nada, una prueba supervisada. Preparame el script y pasame el com
 
 Con el log, concluí:
 
-- **Cuántos escalones reales hay.** En Dell no hay PWM continuo: valores intermedios se redondean al escalón de abajo o de arriba, y los menores al mínimo se redondean a ese mínimo. En el T7610 medido hay solo dos manuales: bajo (128) y alto (192 y 255 dieron lo mismo). Ofrecé como niveles distintos **solo los que midas distintos**.
+- **Cuántos escalones reales hay.** En Dell no hay PWM continuo: valores intermedios se redondean al escalón de abajo o de arriba, y los menores al mínimo se redondean a ese mínimo. En el T7610 medido hay solo dos manuales: bajo (128 y 160; con 160 los de chasis oscilaron sin estabilizarse) y alto (192, 224 y 255 dieron lo mismo). Ofrecé como niveles distintos **solo los que midas distintos**.
 - **Qué ventiladores se mueven juntos** y cuáles por separado.
 - **Si la BIOS/EC pisa el valor** a los pocos segundos. Si lo pisa, hay que reaplicarlo en un bucle.
 - **El mínimo seguro** (el escalón más bajo con RPM > 0) y **el máximo**.
@@ -107,7 +107,7 @@ Consola y bandeja hablan con el servicio por un **socket local** (Unix socket en
 ## Errores que ya cometimos (no los repitas)
 
 - **Escribir 0.** En Dell es ventilador parado. Piso medido, siempre.
-- **Asumir que 64 y 255 dan escalones distintos.** En Dell, 64 y 128 dieron lo mismo. Y 192 dio lo mismo que 255 (el escalón alto, a ~5800 RPM). Los niveles intermedios hay que medirlos antes de prometerlos; si no se distinguen, no los ofrezcas como niveles distintos.
+- **Asumir que 64 y 255 dan escalones distintos.** En Dell, 64 y 128 dieron lo mismo. Y 192 y 224 dieron lo mismo que 255 (el escalón alto, a ~5800 RPM), mientras que 160 siguió en el bajo. Los niveles intermedios hay que medirlos antes de prometerlos; si no se distinguen, no los ofrezcas como niveles distintos.
 - **Dejar el modo manual si algo falla.** Todo cambio manual tiene que tener su vuelta a Auto: al salir, al detener el servicio y por temperatura.
 - **Que el servicio dependa del disco del proyecto.** Si el repo está en un disco externo que no monta al arrancar, el servicio no arranca. Por eso se copia a `/usr/local/lib`.
 - **Buscar el chip por `hwmonN`.** Cambia entre arranques; buscá por `name`.

@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.2.3 (2026-12-12)
+
+- Documentación con los cinco niveles medidos en el T7610: dos escalones reales, **bajo** (128 y 160) y **alto** (192, 224 y 255). Con 160 los ventiladores de chasis oscilan (250-2000 RPM) en lugar de estabilizarse. Los seis niveles se mantienen como alias; README, ayuda de la consola y prompts actualizados.
+- Docs with all five levels measured on the T7610: two real steps, **low** (128 and 160) and **high** (192, 224 and 255). At 160 the chassis fans hunt (250-2000 RPM) instead of settling. The six levels stay as aliases; README, console help and prompts updated.
+
 ## 1.2.2 (2026-12-12)
 
 - Corrección: el menú de la bandeja se redibujaba entero cada ~3 s (las RPM de las etiquetas cambian en cada refresco y se emitía `LayoutUpdated` por la raíz y por cada submenú), con lo que un menú o submenú abierto parpadeaba o se cerraba. Ahora los cambios de texto, tilde o estado se mandan como `ItemsPropertiesUpdated` y `LayoutUpdated` solo sale si cambia la estructura (por ejemplo, cae o vuelve el servicio).
