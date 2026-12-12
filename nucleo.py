@@ -15,7 +15,7 @@ EN = {  # español (idioma base) -> inglés; se usa si FANCONTROL_LANG, LC_ALL, 
     "orden desconocida": "unknown command", "no autorizado": "not authorized",
     "no pude escribir {}: {}": "could not write {}: {}", "ventilador {} vuelve a Auto: {}": "fan {} back to Auto: {}",
     "fancontrold listo, modo auto": "fancontrold ready, mode auto",
-    "Sin servicio: ejecutá ./instalar.sh": "No service: run ./instalar.sh", "Iniciar con la sesión": "Start with the session",
+    "Sin servicio: ejecutá ./instalar.sh": "No service: run ./instalar.sh", "Iniciar con la sesión": "Start with the session", "Agrupar PC y GPU": "Group PC and GPU",
     "Salir": "Quit", "Sin servicio fancontrold": "fancontrold service not available", "Conectando…": "Connecting…",
     "Ventiladores: Auto / Máx / Mín": "Fans: Auto / Max / Min", "Mín cancelado: vuelve a Auto": "Min cancelled: back to Auto",
     "Fancontrol {}": "Fancontrol {}",
@@ -90,7 +90,7 @@ def pedir(orden, ruta=SOCKET):
 PWM_NIVEL = {"min": "128", "minmid": "160", "mid": "192", "midmax": "224", "max": "255"}
 NIVELES = {"auto": "auto", **PWM_NIVEL, **{str(i): str(max(i * 51, 128)) for i in range(6)}}  # 0-5 lineal; 0 = el mínimo seguro
 ETIQUETA = {"auto": "Auto", "128": "Mín", "160": "Mín-medio", "192": "Medio", "224": "Medio-máx", "255": "Máx"}
-OBJETIVOS = ("todos", "cpu", "chasis", "gpu")
+OBJETIVOS = ("todos", "pc", "cpu", "chasis", "gpu")
 
 
 def nombre(m):
@@ -109,8 +109,10 @@ def modo_general(e):
 
 def resumen(e, s):
     m = e["modos"]
-    unico = len(set(m.values())) == 1
-    modo = nombre(modo_general(e)) if unico else _("mixto")
+    pc = {k: v for k, v in m.items() if k != "gpu"}
+    def etq(d):
+        return nombre(modo_general({"modos": d})) if len(set(d.values())) == 1 else _("mixto")
+    modo = "PC " + etq(pc) + (" · GPU " + nombre(m["gpu"]) if "gpu" in m else "")
     modo += _(" (forzado a Auto por temperatura)") if e.get("motivo") else ""
-    rpm = " · ".join(f"{n}: {rpm_txt(r)}" if unico else f"{n} {nombre(m.get(str(i), 'auto'))}: {rpm_txt(r)}" for i, n, r in s["fans"])
+    rpm = " · ".join(f"{n} {nombre(m.get(str(i), 'auto'))}: {rpm_txt(r)}" for i, n, r in s["fans"])
     return _("Modo {} · CPU {}°").format(modo, f"{s['cpu']:.0f}") + (_(" · Ambiente {}°").format(f"{s['ambiente']:.0f}") if s["ambiente"] else "") + f"\n{rpm}"

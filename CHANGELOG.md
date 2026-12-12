@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.2.0 (2026-12-12)
+
+- Lo general se separa en PC y GPU: nuevo objetivo `pc` (ventiladores Dell, CPU + chasis) que ahora es el predeterminado de la consola; `todos` sigue incluyendo la GPU. La bandeja tiene dos iconos, cada uno con su menú y su tooltip: PC (CPU + chasis, con el menú por ventilador) y GPU; el estado de la consola muestra "PC … · GPU …". Opción `agrupar=si|no` en `~/.config/fancontrol/tray.conf` (o el ítem «Agrupar PC y GPU» del menú): `si` deja un solo ícono con los dos bloques; por defecto `no`. Hay que volver a correr `./instalar.sh` (el servicio acepta `pc`).
+- General controls are split into PC and GPU: new `pc` target (Dell fans, CPU + chassis), now the console default; `all` still includes the GPU. The tray has two icons, each with its own menu and tooltip: PC (CPU + chassis, with the per-fan menu) and GPU; the console status shows "PC … · GPU …". Option `agrupar=si|no` in `~/.config/fancontrol/tray.conf` (or the "Group PC and GPU" menu item): `si` gives a single icon with both blocks; default `no`. Rerun `./instalar.sh` (the service accepts `pc`).
+
 ## 1.1.1 (2026-12-12)
 
 - Corrección: el sudoers sin clave se instala como `zz-fancontrol-wheel`; con el nombre anterior, `/etc/sudoers.d/wheel` (`%wheel ALL=(ALL:ALL) ALL`) se leía después y lo pisaba.

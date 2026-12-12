@@ -4,6 +4,7 @@
 Clic o clic derecho: menú. No necesita root: le pide el modo al servicio fancontrold.
 --oculta es lo mismo (se acepta para el inicio con la sesión).
 """
+import os
 import sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from nucleo import NIVELES, PWM_NIVEL, RAIZ, VERSION, FanError, _, leer, modo_ge
 COLOR = {"auto": ("2e9e5b", "ffffff"), "128": ("2f6fd6", "ffffff"), "160": ("2f9fb0", "ffffff"), "192": ("c9a227", "000000"),
          "224": ("d9722b", "ffffff"), "255": ("d63b3b", "ffffff")}
 MODOS = ["auto", *PWM_NIVEL]  # nombres de nivel, de menos a más
+CONFIG = Path.home() / ".config/fancontrol/tray.conf"  # agrupar=si|no (por defecto no: un ícono para la PC y otro para la GPU)
 AUTOSTART = Path.home() / ".config/autostart/fancontrol.desktop"
 DESKTOP = f"""[Desktop Entry]
 Type=Application
@@ -43,8 +45,8 @@ def dibujar(texto, color, tinta):
     c.paint()
     c.select_font_face("sans-serif", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     c.set_font_size(42)
-    t = c.text_extents(texto)
-    c.move_to((n - t.width) / 2 - t.x_bearing, (n - t.height) / 2 - t.y_bearing)
+    e = c.text_extents(texto)
+    c.move_to((n - e.width) / 2 - e.x_bearing, (n - e.height) / 2 - e.y_bearing)
     c.set_source_rgb(*rgb(tinta))
     c.show_text(texto)
     sup.flush()
@@ -66,12 +68,13 @@ class Icono:
       <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
       <signal name="NewIcon"/><signal name="NewToolTip"/>
     </interface></node>"""
-    RUTA, IFAZ, WATCHER = "/StatusNotifierItem", "org.kde.StatusNotifierItem", "org.kde.StatusNotifierWatcher"
+    IFAZ, WATCHER = "org.kde.StatusNotifierItem", "org.kde.StatusNotifierWatcher"
 
-    def __init__(self):
-        self.actual = None
-        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-        self.menu = Menu(self.bus)
+    def __init__(self, bus, clave, titulo):
+        """Un icono de bandeja por instancia (PC, GPU): cada uno con su ruta D-Bus, su menú y su tooltip."""
+        self.actual, self.bus, self.clave, self.titulo = None, bus, clave, titulo
+        self.RUTA = f"/StatusNotifierItem/{clave}"
+        self.menu = Menu(bus, f"/MenuBar/{clave}")
         self.poner("?", "9fb0bd", "101820", _("Conectando…"))
         self.bus.register_object(self.RUTA, Gio.DBusNodeInfo.new_for_xml(self.XML).interfaces[0],
                                  self.metodo, self.propiedad, None)
@@ -79,17 +82,17 @@ class Icono:
 
     def registrar(self, *_):
         self.bus.call(self.WATCHER, "/StatusNotifierWatcher", self.WATCHER, "RegisterStatusNotifierItem",
-                      GLib.Variant("(s)", (self.bus.get_unique_name(),)), None, Gio.DBusCallFlags.NONE, -1, None, None)
+                      GLib.Variant("(s)", (self.RUTA,)), None, Gio.DBusCallFlags.NONE, -1, None, None)
 
     def metodo(self, _c, _s, _r, _i, _nombre, _p, inv):
         inv.return_value(None)  # el menú sale con ContextMenu o Activate, según el escritorio
 
     def propiedad(self, _c, _s, _r, _i, nombre):
-        return {"Category": GLib.Variant("s", "Hardware"), "Id": GLib.Variant("s", "fancontrol"),
-                "Title": GLib.Variant("s", "Fancontrol"), "Status": GLib.Variant("s", "Active"),
+        return {"Category": GLib.Variant("s", "Hardware"), "Id": GLib.Variant("s", f"fancontrol-{self.clave}"),
+                "Title": GLib.Variant("s", self.titulo), "Status": GLib.Variant("s", "Active"),
                 "IconName": GLib.Variant("s", ""), "IconPixmap": GLib.Variant("a(iiay)", [self.pixmap]),
-                "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], "Fancontrol", self.detalle)),
-                "ItemIsMenu": GLib.Variant("b", True), "Menu": GLib.Variant("o", Menu.RUTA)}[nombre]
+                "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], self.titulo, self.detalle)),
+                "ItemIsMenu": GLib.Variant("b", True), "Menu": GLib.Variant("o", self.menu.RUTA)}[nombre]
 
     def poner(self, texto, color, tinta, detalle):
         if self.actual == (texto, color, tinta, detalle):
@@ -104,12 +107,32 @@ class App(Gio.Application):
     def __init__(self):
         super().__init__(application_id="local.Fancontrol", flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.estado, self.error, self.avisado = None, None, None
+        self.agrupar = self.leer_config()
+
+    @staticmethod
+    def leer_config():
+        try:
+            for linea in CONFIG.read_text().splitlines():
+                clave, _s, valor = linea.partition("=")
+                if clave.strip().lower() == "agrupar":
+                    return valor.strip().lower() in ("si", "sí", "yes", "true", "1")
+        except OSError:
+            pass
+        return False
+
+    def alternar_agrupar(self):
+        """Guarda la opción y reinicia la bandeja para armar uno o dos íconos."""
+        CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG.write_text(f"agrupar={'no' if self.agrupar else 'si'}\n")
+        os.execv(sys.executable, [sys.executable, *sys.argv])
 
     def do_activate(self):
         if hasattr(self, "icono"):
             return  # ya hay uno corriendo: la segunda instancia solo se cierra
         self.hold()
-        self.icono = Icono()
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.icono = Icono(self.bus, "pc", "Fancontrol PC")
+        self.icono_gpu = None  # se crea cuando el servicio informa un ventilador de GPU
         self.refrescar()
         GLib.timeout_add_seconds(3, self.refrescar)
 
@@ -125,7 +148,7 @@ class App(Gio.Application):
         self.pintar()
         return True
 
-    def cambiar(self, modo, objetivo="todos"):
+    def cambiar(self, modo, objetivo="pc"):
         try:
             self.estado, self.error = pedir(f"{objetivo} {NIVELES[modo]}"), None
         except FanError as e:
@@ -134,7 +157,7 @@ class App(Gio.Application):
         self.refrescar()
 
     def notificar(self, titulo, texto):
-        self.icono.bus.call(
+        self.bus.call(
             "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
             GLib.Variant("(susssasa{sv}i)", ("Fancontrol", 0, "fancontrol", titulo, texto, [], {}, -1)),
             None, Gio.DBusCallFlags.NONE, -1, None, None)
@@ -150,33 +173,63 @@ class App(Gio.Application):
     def pintar(self):
         s = self.sensores
         cpu = f"{s['cpu']:.0f}" if s["cpu"] is not None else "?"
-        rpm = "\n".join(f"{n}: {rpm_txt(r)}" for _i, n, r in s["fans"])
+        rpm_pc = "\n".join(f"{n}: {rpm_txt(r)}" for i, n, r in s["fans"] if i != "gpu")
         amb = _(" · Ambiente {}°").format(f"{s['ambiente']:.0f}") if s["ambiente"] else ""
         gpu = f" · GPU {s['gpu']:.0f}°" if s["gpu"] else ""
-        modo = modo_general(self.estado) if self.estado else None
+        modos = self.estado["modos"] if self.estado else {}
+        modo = modo_general({"modos": {k: v for k, v in modos.items() if k != "gpu"}}) if modos.keys() - {"gpu"} else None
+        modo_gpu = modos.get("gpu")
+        forzado = _(" (forzado por temperatura)") if self.estado and self.estado.get("motivo") else ""
+        pwm_de = {"auto": "auto", **PWM_NIVEL}
+
+        def color(m):
+            return COLOR.get(m, ("8e5bd6", "ffffff"))
+
+        def niveles(actual, objetivo, pref, activo=True):
+            return [{"texto": nombre(pwm_de[k]), "tilde": actual == pwm_de[k], "radio": True, "activo": activo,
+                     "accion": lambda k=k: self.cambiar(k, objetivo), "clave": f"{pref}-{k}"} for k in MODOS]
+
+        # Ícono y menú de la PC (ventiladores Dell: CPU + chasis)
         if modo:
-            etiqueta = (nombre(modo) if modo != "mixto" else _("Mixto")) + (_(" (forzado por temperatura)") if self.estado.get("motivo") else "")
-            self.icono.poner(cpu, *COLOR.get(modo, ("8e5bd6", "ffffff")), f"{etiqueta} · CPU {cpu}°{gpu}{amb}\n{rpm}")
+            tip = f"PC {nombre(modo) if modo != 'mixto' else _('Mixto')}{forzado} · CPU {cpu}°{amb}"
+            if self.agrupar and modo_gpu:  # un solo ícono: el tooltip trae las dos partes
+                rpm_g = "\n".join(f"{n}: {rpm_txt(r)}" for i, n, r in s["fans"] if i == "gpu")
+                tip += f"\nGPU {nombre(modo_gpu)} · {s['gpu']:.0f}°" if s["gpu"] else f"\nGPU {nombre(modo_gpu)}"
+                rpm_pc = f"{rpm_pc}\n{rpm_g}"
+            self.icono.poner(cpu, *color(modo), f"{tip}\n{rpm_pc}")
         else:
-            self.icono.poner(cpu, "9fb0bd", "101820", f"{_('Sin servicio fancontrold')} · CPU {cpu}°{gpu}{amb}\n{rpm}")
+            self.icono.poner(cpu, "9fb0bd", "101820", f"{_('Sin servicio fancontrold')} · CPU {cpu}°{gpu}{amb}\n{rpm_pc}")
         items = []
         if self.error:
             items += [{"texto": _("Sin servicio: ejecutá ./instalar.sh"), "activo": False}, {}]
-        pwm_de = {"auto": "auto", **PWM_NIVEL}
-        for k in MODOS:
-            items.append({"texto": nombre(pwm_de[k]), "tilde": modo == pwm_de[k], "radio": True, "activo": modo is not None,
-                          "accion": lambda k=k: self.cambiar(k), "clave": f"todos-{k}"})
+        if self.agrupar:
+            items.append({"texto": "PC", "activo": False, "clave": "t-pc"})
+        items += niveles(modo, "pc", "pc", modo is not None)
+        if self.agrupar and modo_gpu:
+            items += [{}, {"texto": "GPU", "activo": False, "clave": "t-gpu"}] + niveles(modo_gpu, "gpu", "gpu")
         if self.estado:
             items.append({})
             for i, n, r in s["fans"]:
+                if i == "gpu":
+                    continue  # la GPU tiene su propio ícono
                 actual = self.estado["modos"].get(str(i), "auto")
                 items.append({"texto": f"{n} · {rpm_txt(r)} · {nombre(actual)}", "clave": f"fan{i}", "sub": [
                     {"texto": nombre(pwm_de[k]), "tilde": actual == pwm_de[k], "radio": True, "clave": f"{i}-{k}",
                      "accion": lambda k=k, i=i: self.cambiar(k, str(i))} for k in MODOS]})
-        items += [{}, {"texto": f"CPU {cpu}°{gpu}{amb}", "activo": False, "clave": "cpu"}]
-        items += [{}, {"texto": _("Iniciar con la sesión"), "tilde": AUTOSTART.exists(), "accion": self.inicio},
+        items += [{}, {"texto": f"CPU {cpu}°{amb}", "activo": False, "clave": "cpu"}]
+        items += [{}, {"texto": _("Agrupar PC y GPU"), "tilde": self.agrupar, "accion": self.alternar_agrupar},
+                  {"texto": _("Iniciar con la sesión"), "tilde": AUTOSTART.exists(), "accion": self.inicio},
                   {"texto": f"Fancontrol {VERSION}", "activo": False}, {"texto": _("Salir"), "accion": self.quit}]
         self.icono.menu.poner(items)
+
+        # Ícono y menú de la GPU (solo si hay ventilador de GPU)
+        if modo_gpu and not self.agrupar:
+            if self.icono_gpu is None:
+                self.icono_gpu = Icono(self.bus, "gpu", "Fancontrol GPU")
+            g = f"{s['gpu']:.0f}" if s["gpu"] else "?"
+            rpm_g = "\n".join(f"{n}: {rpm_txt(r)}" for i, n, r in s["fans"] if i == "gpu")
+            self.icono_gpu.poner(g, *color(modo_gpu), f"GPU {nombre(modo_gpu)}{forzado} · {g}°\n{rpm_g}")
+            self.icono_gpu.menu.poner(niveles(modo_gpu, "gpu", "gpu") + [{}, {"texto": f"GPU {g}°", "activo": False, "clave": "temp"}])
 
 
 if __name__ == "__main__":

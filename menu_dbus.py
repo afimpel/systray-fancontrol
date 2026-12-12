@@ -24,9 +24,10 @@ class Menu:
     El id sale de la clave (o del texto), no de la posición: un clic sobre un menú viejo
     nunca dispara otra acción.
     """
-    RUTA, IFAZ = "/MenuBar", "com.canonical.dbusmenu"
+    IFAZ = "com.canonical.dbusmenu"
 
-    def __init__(self, bus):
+    def __init__(self, bus, ruta="/MenuBar"):
+        self.RUTA = ruta  # una ruta por menú: así un mismo proceso puede tener varios iconos
         self.bus, self.rev, self.ids = bus, 1, {}
         self.nodos = {0: ({"children-display": GLib.Variant("s", "submenu")}, [], None)}
         self.firma = None

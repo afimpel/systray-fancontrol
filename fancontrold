@@ -85,14 +85,14 @@ def atender(c):
     uid = struct.unpack("3i", c.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
     if uid not in (0, UID, os.getuid()):
         return c.sendall(b'{"error": "no autorizado"}\n')
-    orden = c.makefile().readline().split()  # "estado" | "<todos|cpu|chasis|gpu|clave de ventilador> <auto|PWM 1-255>"
+    orden = c.makefile().readline().split()  # "estado" | "<todos|pc|cpu|chasis|gpu|clave de ventilador> <auto|PWM 1-255>"
     if orden != ["estado"]:
         fans = {k: g for k, g, _p in ventiladores()}
-        if len(orden) != 2 or not (orden[0] in ("todos", "cpu", "chasis", "gpu") or orden[0] in fans) or not (
+        if len(orden) != 2 or not (orden[0] in ("todos", "pc", "cpu", "chasis", "gpu") or orden[0] in fans) or not (
                 orden[1] == "auto" or orden[1].isdigit() and 1 <= int(orden[1]) <= 255):
             return c.sendall(b'{"error": "orden desconocida"}\n')
         for n, g in fans.items():
-            if orden[0] in ("todos", g, n):
+            if orden[0] in ("todos", g, n) or (orden[0] == "pc" and g != "gpu"):
                 modos[n] = orden[1] if orden[1] == "auto" else str(max(int(orden[1]), MINIMO))
         motivo = None
         aplicar()

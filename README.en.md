@@ -7,23 +7,29 @@ The interface speaks English when the system language is English (`LANG=en_*`) o
 
 - `fancontrold`: systemd service (root). Applies the mode and watches the temperature.
 - `fancontrol <level> [target]` (in `/usr/bin`): console. With no arguments it shows mode, temperatures and RPM.
-  Level: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (or `0`-`5`). Target: `all` (default), `cpu`, `chassis`, `gpu` or `1`-`4` (a single fan).
+  Level: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (or `0`-`5`). Target: `pc` (default: CPU + chassis), `gpu`, `all` (PC + GPU), `cpu`, `chassis` or `1`-`4` (a single fan).
   E.g. `sudo fancontrol max cpu`, `fancontrol auto`. The Spanish targets `todos` and `chasis` also work.
   Levels 0-5 are linear PWM (level × 51) floored at 128; 0 applies the safe minimum (it never stops a fan).
   **Unverified:** which real step 160, 192 and 224 give (I only measured 128 and 255; Dell works in steps).
   `sudo` is not needed: the service accepts your user and root.
-- `fancontrol-tray`: icon with the CPU temperature and one color per level, and a menu with the 6 levels for all fans plus a submenu per fan with its RPM.
+- `fancontrol-tray`: two tray icons, each with its own menu: **PC** (CPU temperature, one color per level, the 6 levels and a submenu per fan with its RPM) and **GPU** (its temperature and the 6 levels). With `agrupar=si` in `~/.config/fancontrol/tray.conf` (or the "Group PC and GPU" menu item, which restarts the tray) you get a single icon with PC and GPU blocks in the same menu. Default: separate.
 
 ## Screenshots
 
-Tray menu with one fan's submenu open. This is the real menu tree (`com.canonical.dbusmenu`) of the running program,
-drawn with Qt and the Breeze style (not a desktop screenshot). At the time the GPU was at Mid-max and the rest at Auto.
+The two tray icons, each with its own menu. This is the real menu tree (`com.canonical.dbusmenu`) of the running program,
+drawn with Qt and the Breeze style (not a desktop screenshot). Everything was at Auto when captured.
 
-![Tray menu](capturas/menu-en.png)
+**PC** icon, with one fan's submenu open:
 
-Icon tooltip, with the mode, the temperatures and each fan's RPM (same technique: the actual text the program publishes):
+![PC menu](capturas/menu-en.png)
 
-![Tooltip](capturas/tooltip-en.png)
+**GPU** icon:
+
+![GPU menu](capturas/menu-gpu-en.png)
+
+Tooltips (the actual text the program publishes), with the mode, the temperature and the RPM:
+
+![PC tooltip](capturas/tooltip-en.png) ![GPU tooltip](capturas/tooltip-gpu-en.png)
 
 Tray icon, with the CPU temperature and one color per level:
 

@@ -6,23 +6,29 @@ Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4
 
 - `fancontrold`: servicio systemd (root). Aplica el modo y vigila la temperatura.
 - `fancontrol <nivel> [objetivo]` (en `/usr/bin`): consola. Sin argumentos muestra modo, temperaturas y RPM.
-  Nivel: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (o `0`-`5`). Objetivo: `todos` (por defecto), `cpu`, `chasis`, `gpu` o `1`-`4` (un ventilador); en inglés también `all` y `chassis`. Ej: `sudo fancontrol max cpu`, `fancontrol auto`.
+  Nivel: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (o `0`-`5`). Objetivo: `pc` (por defecto: CPU + chasis), `gpu`, `todos` (PC + GPU), `cpu`, `chasis` o `1`-`4` (un ventilador); en inglés también `all` y `chassis`. Ej: `sudo fancontrol max cpu`, `fancontrol auto`.
   Los niveles 0-5 son PWM lineal (nivel × 51) con piso en 128; el 0 aplica el mínimo seguro (nunca para el ventilador). **Sin verificar:** qué escalón real dan 160, 192 y 224 (solo medí 128 y 255; Dell trabaja por escalones).
   `sudo` no hace falta: el servicio acepta a tu usuario y a root.
-- `fancontrol-tray`: ícono con la temperatura de CPU y un color por nivel, y un menú con los 6 niveles en general y un submenú por ventilador con su RPM.
+- `fancontrol-tray`: dos íconos en la bandeja, cada uno con su menú: **PC** (temperatura de CPU, color por nivel, los 6 niveles y un submenú por ventilador con su RPM) y **GPU** (su temperatura y los 6 niveles). Con `agrupar=si` en `~/.config/fancontrol/tray.conf` (o el ítem «Agrupar PC y GPU» del menú, que reinicia la bandeja) queda un solo ícono con los bloques PC y GPU en el mismo menú. Por defecto: separados.
 
 ## Capturas
 
-Menú de la bandeja con el submenú de un ventilador. Es el árbol real del menú (`com.canonical.dbusmenu`) del programa en marcha,
-dibujado con Qt y el estilo Breeze. En el momento de la captura la GPU estaba en Medio-máx y el resto en Auto.
+Los dos íconos de la bandeja, cada uno con su menú. Es el árbol real del menú (`com.canonical.dbusmenu`) del programa en marcha,
+dibujado con Qt y el estilo Breeze (no es una captura del escritorio). Todo estaba en Auto en el momento de la captura.
 
-![Menú de la bandeja](capturas/menu.png)
+Ícono **PC**, con el submenú de un ventilador:
 
-En inglés: [menú](capturas/menu-en.png) y [tooltip](capturas/tooltip-en.png).
+![Menú de la PC](capturas/menu.png)
 
-Tooltip del ícono, con el modo, las temperaturas y las RPM de cada ventilador (misma técnica: el texto real que publica el programa):
+Ícono **GPU**:
 
-![Tooltip](capturas/tooltip.png)
+![Menú de la GPU](capturas/menu-gpu.png)
+
+Tooltips (el texto real que publica el programa), con el modo, la temperatura y las RPM:
+
+![Tooltip PC](capturas/tooltip.png) ![Tooltip GPU](capturas/tooltip-gpu.png)
+
+En inglés: [menú PC](capturas/menu-en.png), [menú GPU](capturas/menu-gpu-en.png), [tooltip PC](capturas/tooltip-en.png) y [tooltip GPU](capturas/tooltip-gpu-en.png).
 
 Ícono de la bandeja, con la temperatura de CPU y un color por nivel:
 
@@ -59,7 +65,7 @@ Necesita Python 3 con PyGObject y pycairo del sistema. Desinstalar: `sudo ./desi
 
 ## Pendiente / no probado
 
-- Ventilador de la GPU (amdgpu, RX 550): incluido como `gpu` y en `todos`; no reporta RPM y sus escalones no están medidos. Failsafe propio: GPU ≥ 75° vuelve a Auto.
+- Ventilador de la GPU (amdgpu, RX 550): incluido como `gpu`, en `todos` y fuera de `pc`; no reporta RPM y sus escalones no están medidos. Failsafe propio: GPU ≥ 75° vuelve a Auto.
 - Otros modelos Dell: la lógica es la de `dell_smm`, pero los escalones no están verificados.
 
 ## ¿Otro equipo u otro sistema operativo?

@@ -10,8 +10,8 @@ AYUDA_ES = f"""Fancontrol {VERSION}
   fancontrol                      estado (modo, temperaturas, RPM)
   fancontrol <nivel> [objetivo]
     nivel     auto | min | minmid | mid | midmax | max   (o 0-5)
-    objetivo  todos (por defecto) | cpu | chasis | gpu | 1-4 (un ventilador)
-  Ej: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid 3
+    objetivo  pc (por defecto: CPU + chasis) | gpu | todos (PC + GPU) | cpu | chasis | 1-4 (un ventilador)
+  Ej: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid gpu   ·   fancontrol mid 3
   Niveles 0-5 = PWM lineal (nivel x 51), con piso en 128 (Dell no admite menos sin parar el ventilador).
   min=128 minmid=160 mid=192 midmax=224 max=255 (escalones del Dell: los intermedios no están verificados).
   Con la CPU >= 65 grados todo lo que no sea max vuelve a auto.
@@ -21,8 +21,8 @@ AYUDA_EN = f"""Fancontrol {VERSION}
   fancontrol                      status (mode, temperatures, RPM)
   fancontrol <level> [target]
     level     auto | min | minmid | mid | midmax | max   (or 0-5)
-    target    all (default) | cpu | chassis | gpu | 1-4 (a single fan)
-  E.g.: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid 3
+    target    pc (default: CPU + chassis) | gpu | all (PC + GPU) | cpu | chassis | 1-4 (a single fan)
+  E.g.: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid gpu   ·   fancontrol mid 3
   Levels 0-5 = linear PWM (level x 51), floored at 128 (a Dell does not go lower without stopping the fan).
   min=128 minmid=160 mid=192 midmax=224 max=255 (Dell works in steps: the intermediate ones are unverified).
   With the CPU >= 65 degrees, everything that is not max goes back to auto.
@@ -40,7 +40,7 @@ def main(args):
         print(AYUDA, file=sys.stderr)
         return 2
     try:
-        e = pedir(f"{SINONIMOS.get(args[1].lower(), args[1].lower()) if len(args) == 2 else 'todos'} {NIVELES[args[0].lower()]}" if args else "estado")
+        e = pedir(f"{SINONIMOS.get(args[1].lower(), args[1].lower()) if len(args) == 2 else 'pc'} {NIVELES[args[0].lower()]}" if args else "estado")
     except FanError as err:
         print(f"fancontrol: {err}", file=sys.stderr)
         return 1
