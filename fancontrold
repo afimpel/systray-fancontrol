@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from nucleo import hwmon, leer  # noqa: E402
+from nucleo import _, hwmon, leer  # noqa: E402
 
 SYSFS = os.environ.get("FANCONTROL_SYSFS", "/sys/class/hwmon")
 RUTA = os.environ.get("FANCONTROL_SOCK", "/run/fancontrol/sock")
@@ -48,7 +48,7 @@ def poner(ruta, valor):
     try:
         ruta.write_text(f"{valor}\n")
     except OSError as e:
-        print(f"no pude escribir {ruta}: {e}", flush=True)
+        print(_("no pude escribir {}: {}").format(ruta, e), flush=True)
 
 
 def aplicar(m=None):
@@ -71,7 +71,7 @@ def ciclo():
         t, lim, que = (s["gpu"], LIMITE_GPU, "GPU") if n.startswith("gpu") else (s["cpu"], LIMITE_MIN, "CPU")
         if m not in ("auto", "255") and t is not None and t >= lim:
             modos[n], motivo = "auto", f"{que} {t:.0f}° ≥ {lim:.0f}°"
-            print(f"ventilador {n} vuelve a Auto: {motivo}", flush=True)
+            print(_("ventilador {} vuelve a Auto: {}").format(n, motivo), flush=True)
     aplicar()
 
 
@@ -120,10 +120,10 @@ def main():
     srv.listen(4)
     srv.settimeout(CICLO)
     aplicar("auto")
-    print("fancontrold listo, modo auto", flush=True)
+    print(_("fancontrold listo, modo auto"), flush=True)
     while True:
         try:
-            c, _ = srv.accept()
+            c, _dir = srv.accept()
             with c:
                 try:
                     atender(c)

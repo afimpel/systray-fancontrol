@@ -1,13 +1,15 @@
-# <img src="fancontrol.svg" width="40" align="top" alt=""> Fancontrol: Auto / Máx / Mín
+# <img src="fancontrol.svg" width="40" align="top" alt=""> Fancontrol: Auto / Mín / Medio / Máx
 
-Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4 ventiladores) desde la bandeja de KDE y la consola.
+**Español** · [English](README.en.md)
+
+Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4 ventiladores, más el de la GPU `amdgpu`) desde la bandeja de KDE y la consola. La interfaz sale en inglés si el sistema está en inglés (`LANG=en_*`) o con `FANCONTROL_LANG=en`.
 
 - `fancontrold`: servicio systemd (root). Aplica el modo y vigila la temperatura.
 - `fancontrol <nivel> [objetivo]` (en `/usr/bin`): consola. Sin argumentos muestra modo, temperaturas y RPM.
-  Nivel: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (o `0`-`5`). Objetivo: `todos` (por defecto), `cpu`, `chasis`, `gpu` o `1`-`4` (un ventilador). Ej: `sudo fancontrol max cpu`, `fancontrol auto`.
+  Nivel: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (o `0`-`5`). Objetivo: `todos` (por defecto), `cpu`, `chasis`, `gpu` o `1`-`4` (un ventilador); en inglés también `all` y `chassis`. Ej: `sudo fancontrol max cpu`, `fancontrol auto`.
   Los niveles 0-5 son PWM lineal (nivel × 51) con piso en 128; el 0 aplica el mínimo seguro (nunca para el ventilador). **Sin verificar:** qué escalón real dan 160, 192 y 224 (solo medí 128 y 255; Dell trabaja por escalones).
   `sudo` no hace falta: el servicio acepta a tu usuario y a root.
-- `fancontrol-tray`: ícono con la temperatura de CPU (verde Auto, rojo Máx, azul Mín) y menú con los tres modos y las RPM.
+- `fancontrol-tray`: ícono con la temperatura de CPU y un color por nivel, y un menú con los 6 niveles en general y un submenú por ventilador con su RPM.
 
 ## Capturas
 
@@ -15,6 +17,8 @@ Menú de la bandeja con el submenú de un ventilador. Es el árbol real del men�
 dibujado con Qt y el estilo Breeze. En el momento de la captura la GPU estaba en Medio-máx y el resto en Auto.
 
 ![Menú de la bandeja](capturas/menu.png)
+
+En inglés: [menú](capturas/menu-en.png) y [tooltip](capturas/tooltip-en.png).
 
 Tooltip del ícono, con el modo, las temperaturas y las RPM de cada ventilador (misma técnica: el texto real que publica el programa):
 
@@ -33,13 +37,14 @@ Tooltip del ícono, con el modo, las temperaturas y las RPM de cada ventilador (
 | Auto | Control de la BIOS (`pwm_enable=2`) | 3600 / 2550 en reposo |
 | Máx | Manual, `pwm=255` | 5750·5650 / 4250 |
 | Mín | Manual, `pwm=128` (el escalón más bajo; nunca 0 = parado) | 1000 / 650 |
+| Mín-medio, Medio, Medio-máx | Manual, `pwm=160`, `192` y `224` | sin medir |
 
 Dell no tiene PWM continuo: son escalones, y valores menores a 128 se redondean a 128.
 
 ## Seguridad
 
 - Arranca siempre en **Auto**. Al detenerse el servicio (o caerse la bandeja, que no importa) los ventiladores quedan en Auto.
-- En **Mín**, si la CPU llega a 65° vuelve a Auto y avisa; queda en Auto hasta que elijas otro modo.
+- Con la CPU en 65° o más, todo lo que no esté en Máx vuelve a Auto y avisa (la GPU, con 75°); queda en Auto hasta que elijas otro nivel.
 - El servicio se copia a `/usr/local/lib/fancontrol`: root no ejecuta código editable por tu usuario. Solo tu usuario (y root) puede hablarle por el socket.
 
 ## Instalación

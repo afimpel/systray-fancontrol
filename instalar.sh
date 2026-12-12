@@ -2,8 +2,10 @@
 # Instala el servicio root (copia a /usr/local/lib/fancontrol: root no corre código editable por el usuario).
 # Uso: sudo ./instalar.sh
 set -euo pipefail
-[ "$(id -u)" = 0 ] || { echo "Correr con sudo: sudo ./instalar.sh" >&2; exit 1; }
-[ -n "${SUDO_UID:-}" ] || { echo "Usar sudo (necesito saber qué usuario controla los ventiladores)" >&2; exit 1; }
+# mensajes en inglés si el idioma del sistema lo es: t "español" "english"
+t() { case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in en*) echo "$2" ;; *) echo "$1" ;; esac; }
+[ "$(id -u)" = 0 ] || { t "Correr con sudo: sudo ./instalar.sh" "Run with sudo: sudo ./instalar.sh" >&2; exit 1; }
+[ -n "${SUDO_UID:-}" ] || { t "Usar sudo (necesito saber qué usuario controla los ventiladores)" "Use sudo (I need to know which user controls the fans)" >&2; exit 1; }
 aqui="$(cd "$(dirname "$0")" && pwd)"
 modprobe dell_smm_hwmon 2>/dev/null || true
 install -d /usr/local/lib/fancontrol
@@ -26,4 +28,4 @@ systemctl enable fancontrold.service
 systemctl restart fancontrold.service
 sleep 1
 systemctl --no-pager --lines=3 status fancontrold.service || true
-echo "Listo. Probá: fancontrol   ·   sudo fancontrol max cpu   ·   $aqui/fancontrol-tray"
+echo "$(t "Listo. Probá" "Done. Try"): fancontrol   ·   sudo fancontrol max cpu   ·   $aqui/fancontrol-tray"

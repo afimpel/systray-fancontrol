@@ -2,6 +2,7 @@
 Type=Application
 Name=Fancontrol
 Comment=Ventiladores: Auto / Máx / Mín
+Comment[en]=Fans: Auto / Max / Min
 Exec=fancontrol-tray
 Icon=fancontrol
 Terminal=false

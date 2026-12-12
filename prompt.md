@@ -1,5 +1,7 @@
 # <img src="fancontrol.svg" width="40" align="top" alt=""> Prompt: controlá los ventiladores de tu equipo
 
+**Español** · [English](prompt.en.md)
+
 Para armar algo como este proyecto con **tu** hardware y **tu** sistema operativo.
 
 > El proyecto original fue probado en una **Dell Precision T7610** (`dell_smm_hwmon`, 4 ventiladores + GPU `amdgpu`) con
@@ -19,6 +21,7 @@ Quiero controlar los ventiladores de esta computadora: **Auto / Mín / Mín-medi
 - Sistema operativo y escritorio: [Windows 11 / macOS / Linux con KDE, GNOME…]
 - Qué ventiladores quiero manejar: [todos / solo CPU / también GPU]
 - Qué quiero: [consola / bandeja / todo]
+- Idioma de la interfaz: [español / inglés / el del sistema]
 
 **Referencia:** https://github.com/afimpel/systray-fancontrol (Python, `dell_smm_hwmon`, probado en Parrot OS con KDE, licencia MIT).
 Leé su README y su código. Reusá lo que sirva y adaptá el resto a mi equipo.
@@ -89,6 +92,7 @@ Separá en tres piezas. Esto es lo que más pesa en el diseño:
    - Linux con GNOME: necesita una extensión; si no la quiero, proponeme solo la consola.
    - Windows: área de notificación. macOS: barra de menú.
    - Una sola instancia; los ventiladores sin RPM (algunas GPU) se muestran como "sin lectura de RPM".
+4. **Idioma.** Todos los textos en un solo catálogo (español e inglés en el original), elegido por el idioma del sistema (`LANG`, `LC_ALL`) y con una variable para forzarlo (`FANCONTROL_LANG=en`).
 
 Consola y bandeja hablan con el servicio por un **socket local** (Unix socket en `/run/…`) que acepta solo mi usuario y root, y verifica quién se conecta (`SO_PEERCRED`). El servicio valida cada orden (objetivo conocido, PWM entero 1-255) y **no acepta rutas ni comandos**.
 
@@ -108,7 +112,7 @@ Consola y bandeja hablan con el servicio por un **socket local** (Unix socket en
 - **Que el servicio dependa del disco del proyecto.** Si el repo está en un disco externo que no monta al arrancar, el servicio no arranca. Por eso se copia a `/usr/local/lib`.
 - **Buscar el chip por `hwmonN`.** Cambia entre arranques; buscá por `name`.
 - **Código del repo ejecutado como root.** Es una escalada de privilegios: copiá, no enlaces.
-- **Nombres que pisan funciones.** En la bandeja, una variable de bucle con el mismo nombre que una función importada rompió el menú entero. Revisalo.
+- **Nombres que pisan funciones.** En la bandeja, una variable de bucle con el mismo nombre que una función importada rompió el menú entero. Dos veces: la segunda fue `_`, la función de traducción, pisada por un `_` descartable. Revisalo.
 - **Probar una bandeja nueva con otra ya abierta.** Con instancia única, la segunda se reenvía a la primera y parece que no pasó nada: matá la vieja antes.
 - **Probar contra el hardware real sin una red de seguridad.** Probá primero con un sysfs falso (variables `FANCONTROL_SYSFS` y `FANCONTROL_SOCK`) y recién después en el equipo.
 

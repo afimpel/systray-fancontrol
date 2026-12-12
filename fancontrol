@@ -1,20 +1,34 @@
 #!/usr/bin/env python3
-"""fancontrol <nivel> [objetivo]: sin argumentos muestra el estado. Sale con 1 si falla, 2 si el uso es inválido."""
+"""fancontrol <nivel> [objetivo] / <level> [target]: sin argumentos muestra el estado. Sale con 1 si falla, 2 si el uso es inválido."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from nucleo import NIVELES, OBJETIVOS, VERSION, FanError, leer, pedir, resumen  # noqa: E402
+from nucleo import NIVELES, OBJETIVOS, VERSION, FanError, _, leer, pedir, resumen  # noqa: E402
 
-AYUDA = f"""Fancontrol {VERSION}
+AYUDA_ES = f"""Fancontrol {VERSION}
   fancontrol                      estado (modo, temperaturas, RPM)
   fancontrol <nivel> [objetivo]
     nivel     auto | min | minmid | mid | midmax | max   (o 0-5)
     objetivo  todos (por defecto) | cpu | chasis | gpu | 1-4 (un ventilador)
   Ej: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid 3
   Niveles 0-5 = PWM lineal (nivel x 51), con piso en 128 (Dell no admite menos sin parar el ventilador).
-  min=128 minmid=160 mid=192 midmax=224 max=255 (escalones del Dell: los intermedios no están verificados). Con la CPU >= 65 grados todo lo que no sea max vuelve a auto.
+  min=128 minmid=160 mid=192 midmax=224 max=255 (escalones del Dell: los intermedios no están verificados).
+  Con la CPU >= 65 grados todo lo que no sea max vuelve a auto.
   fancontrol --version"""
+
+AYUDA_EN = f"""Fancontrol {VERSION}
+  fancontrol                      status (mode, temperatures, RPM)
+  fancontrol <level> [target]
+    level     auto | min | minmid | mid | midmax | max   (or 0-5)
+    target    all (default) | cpu | chassis | gpu | 1-4 (a single fan)
+  E.g.: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid 3
+  Levels 0-5 = linear PWM (level x 51), floored at 128 (a Dell does not go lower without stopping the fan).
+  min=128 minmid=160 mid=192 midmax=224 max=255 (Dell works in steps: the intermediate ones are unverified).
+  With the CPU >= 65 degrees, everything that is not max goes back to auto.
+  fancontrol --version"""
+AYUDA = AYUDA_EN if _("Auto") == "Auto" and _("Máx") == "Max" else AYUDA_ES
+SINONIMOS = {"all": "todos", "chassis": "chasis"}  # el servicio habla español; la consola acepta los dos idiomas
 
 
 def main(args):
@@ -22,11 +36,11 @@ def main(args):
         return print(AYUDA) or 0
     if args and args[0] == "--version":
         return print(VERSION) or 0
-    if len(args) > 2 or (args and args[0].lower() not in NIVELES) or (len(args) == 2 and args[1].lower() not in OBJETIVOS + tuple(str(i) for i in range(1, 9)) + ("gpu",)):
+    if len(args) > 2 or (args and args[0].lower() not in NIVELES) or (len(args) == 2 and args[1].lower() not in OBJETIVOS + tuple(SINONIMOS) + tuple(str(i) for i in range(1, 9))):
         print(AYUDA, file=sys.stderr)
         return 2
     try:
-        e = pedir(f"{args[1].lower() if len(args) == 2 else 'todos'} {NIVELES[args[0].lower()]}" if args else "estado")
+        e = pedir(f"{SINONIMOS.get(args[1].lower(), args[1].lower()) if len(args) == 2 else 'todos'} {NIVELES[args[0].lower()]}" if args else "estado")
     except FanError as err:
         print(f"fancontrol: {err}", file=sys.stderr)
         return 1

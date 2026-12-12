@@ -1,4 +1,9 @@
-# Cambios
+# Cambios / Changelog
+
+## 1.1.0 (2026-12-12)
+
+- Versión en inglés: la interfaz (consola, bandeja, servicio, instalador) habla inglés según `LANG`/`LC_ALL` o `FANCONTROL_LANG=en`; la consola acepta `all` y `chassis`. Documentos en inglés: `README.en.md`, `prompt.en.md` y capturas `menu-en.png` / `tooltip-en.png`.
+- English version: the interface (console, tray, service, installer) speaks English according to `LANG`/`LC_ALL` or `FANCONTROL_LANG=en`; the console accepts `all` and `chassis`. English docs: `README.en.md`, `prompt.en.md` and the `menu-en.png` / `tooltip-en.png` screenshots.
 
 ## 1.0.0 (2026-12-11)
 

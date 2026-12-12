@@ -5,10 +5,29 @@ import socket
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
+_L = (os.environ.get("FANCONTROL_LANG") or os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").lower()
+EN = {  # español (idioma base) -> inglés; se usa si FANCONTROL_LANG, LC_ALL, LC_MESSAGES o LANG empiezan con "en"
+    "Auto": "Auto", "Mín": "Min", "Mín-medio": "Min-mid", "Medio": "Mid", "Medio-máx": "Mid-max", "Máx": "Max",
+    "Chasis": "Chassis", "mixto": "mixed", "Mixto": "Mixed", "sin lectura de RPM": "no RPM reading",
+    "Modo {} · CPU {}°": "Mode {} · CPU {}°", " · Ambiente {}°": " · Ambient {}°", " (forzado a Auto por temperatura)": " (forced to Auto by temperature)",
+    " (forzado por temperatura)": " (forced by temperature)",
+    "no hay servicio fancontrold ({}); ¿corriste ./instalar.sh?": "fancontrold service not available ({}); did you run ./instalar.sh?",
+    "orden desconocida": "unknown command", "no autorizado": "not authorized",
+    "no pude escribir {}: {}": "could not write {}: {}", "ventilador {} vuelve a Auto: {}": "fan {} back to Auto: {}",
+    "fancontrold listo, modo auto": "fancontrold ready, mode auto",
+    "Sin servicio: ejecutá ./instalar.sh": "No service: run ./instalar.sh", "Iniciar con la sesión": "Start with the session",
+    "Salir": "Quit", "Sin servicio fancontrold": "fancontrold service not available", "Conectando…": "Connecting…",
+    "Ventiladores: Auto / Máx / Mín": "Fans: Auto / Max / Min", "Mín cancelado: vuelve a Auto": "Min cancelled: back to Auto",
+    "Fancontrol {}": "Fancontrol {}",
+}
+
+
+def _(s):
+    return EN.get(s, s) if _L.startswith("en") else s
+
 VERSION = (RAIZ / "VERSION").read_text().strip()
 SYSFS = os.environ.get("FANCONTROL_SYSFS", "/sys/class/hwmon")
 SOCKET = os.environ.get("FANCONTROL_SOCK", "/run/fancontrol/sock")
-MODOS = {"auto": "Auto", "max": "Máx", "min": "Mín"}
 
 
 class FanError(Exception):
@@ -35,7 +54,7 @@ def leer(sysfs=SYSFS):
             rpm = _num(d / f"fan{i}_input")
             if rpm is not None:
                 etiqueta = (d / f"fan{i}_label").read_text().strip() if (d / f"fan{i}_label").exists() else ""
-                fans.append((i, f"{'CPU' if etiqueta.startswith('Processor') else 'Chasis'} {i}", rpm))
+                fans.append((i, f"{'CPU' if etiqueta.startswith('Processor') else _('Chasis')} {i}", rpm))
         for t in d.glob("temp*_input"):
             etiqueta = (d / t.name.replace("_input", "_label")).read_text().strip()
             v = _num(t)
@@ -61,9 +80,9 @@ def pedir(orden, ruta=SOCKET):
             s.sendall(orden.encode() + b"\n")
             r = json.loads(s.makefile().readline())
     except (OSError, ValueError) as e:
-        raise FanError(f"no hay servicio fancontrold ({e}); ¿corriste ./instalar.sh?") from e
+        raise FanError(_("no hay servicio fancontrold ({}); ¿corriste ./instalar.sh?").format(e)) from e
     if "error" in r:
-        raise FanError(r["error"])
+        raise FanError(_(r["error"]))
     return r
 
 
@@ -75,11 +94,11 @@ OBJETIVOS = ("todos", "cpu", "chasis", "gpu")
 
 
 def nombre(m):
-    return ETIQUETA.get(m, f"PWM {m}")
+    return _(ETIQUETA[m]) if m in ETIQUETA else f"PWM {m}"
 
 
 def rpm_txt(r):
-    return f"{r} RPM" if r is not None else "sin lectura de RPM"
+    return f"{r} RPM" if r is not None else _("sin lectura de RPM")
 
 
 def modo_general(e):
@@ -90,7 +109,8 @@ def modo_general(e):
 
 def resumen(e, s):
     m = e["modos"]
-    modo = nombre(modo_general(e)) if len(set(m.values())) == 1 else "mixto"
-    modo += " (forzado a Auto por temperatura)" if e.get("motivo") else ""
-    rpm = " · ".join(f"{n} {nombre(m.get(str(i), 'auto'))}: {rpm_txt(r)}" if modo == "mixto" else f"{n}: {rpm_txt(r)}" for i, n, r in s["fans"])
-    return f"Modo {modo} · CPU {s['cpu']:.0f}°" + (f" · Ambiente {s['ambiente']:.0f}°" if s["ambiente"] else "") + f"\n{rpm}"
+    unico = len(set(m.values())) == 1
+    modo = nombre(modo_general(e)) if unico else _("mixto")
+    modo += _(" (forzado a Auto por temperatura)") if e.get("motivo") else ""
+    rpm = " · ".join(f"{n}: {rpm_txt(r)}" if unico else f"{n} {nombre(m.get(str(i), 'auto'))}: {rpm_txt(r)}" for i, n, r in s["fans"])
+    return _("Modo {} · CPU {}°").format(modo, f"{s['cpu']:.0f}") + (_(" · Ambiente {}°").format(f"{s['ambiente']:.0f}") if s["ambiente"] else "") + f"\n{rpm}"

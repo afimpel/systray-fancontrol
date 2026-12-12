@@ -15,7 +15,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from menu_dbus import Menu  # noqa: E402
-from nucleo import ETIQUETA, NIVELES, PWM_NIVEL, RAIZ, VERSION, FanError, leer, modo_general, nombre, pedir, rpm_txt  # noqa: E402
+from nucleo import NIVELES, PWM_NIVEL, RAIZ, VERSION, FanError, _, leer, modo_general, nombre, pedir, rpm_txt  # noqa: E402
 
 COLOR = {"auto": ("2e9e5b", "ffffff"), "128": ("2f6fd6", "ffffff"), "160": ("2f9fb0", "ffffff"), "192": ("c9a227", "000000"),
          "224": ("d9722b", "ffffff"), "255": ("d63b3b", "ffffff")}
@@ -24,7 +24,7 @@ AUTOSTART = Path.home() / ".config/autostart/fancontrol.desktop"
 DESKTOP = f"""[Desktop Entry]
 Type=Application
 Name=Fancontrol
-Comment=Ventiladores: Auto / Máx / Mín
+Comment={_("Ventiladores: Auto / Máx / Mín")}
 Exec={RAIZ}/fancontrol-tray
 Icon=fancontrol
 Terminal=false
@@ -72,7 +72,7 @@ class Icono:
         self.actual = None
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.menu = Menu(self.bus)
-        self.poner("?", "9fb0bd", "101820", "Conectando…")
+        self.poner("?", "9fb0bd", "101820", _("Conectando…"))
         self.bus.register_object(self.RUTA, Gio.DBusNodeInfo.new_for_xml(self.XML).interfaces[0],
                                  self.metodo, self.propiedad, None)
         Gio.bus_watch_name_on_connection(self.bus, self.WATCHER, Gio.BusNameWatcherFlags.NONE, self.registrar, None)
@@ -120,7 +120,7 @@ class App(Gio.Application):
             self.estado, self.error = None, str(e)
         self.sensores = leer()
         if self.estado and self.estado.get("motivo") and self.estado["motivo"] != self.avisado:
-            self.notificar("Mín cancelado: vuelve a Auto", self.estado["motivo"])
+            self.notificar(_("Mín cancelado: vuelve a Auto"), self.estado["motivo"])
         self.avisado = self.estado.get("motivo") if self.estado else None
         self.pintar()
         return True
@@ -150,32 +150,32 @@ class App(Gio.Application):
     def pintar(self):
         s = self.sensores
         cpu = f"{s['cpu']:.0f}" if s["cpu"] is not None else "?"
-        rpm = "\n".join(f"{n}: {rpm_txt(r)}" for _, n, r in s["fans"])
-        amb = f" · Ambiente {s['ambiente']:.0f}°" if s["ambiente"] else ""
+        rpm = "\n".join(f"{n}: {rpm_txt(r)}" for _i, n, r in s["fans"])
+        amb = _(" · Ambiente {}°").format(f"{s['ambiente']:.0f}") if s["ambiente"] else ""
         gpu = f" · GPU {s['gpu']:.0f}°" if s["gpu"] else ""
         modo = modo_general(self.estado) if self.estado else None
         if modo:
-            etiqueta = (nombre(modo) if modo != "mixto" else "Mixto") + (" (forzado por temperatura)" if self.estado.get("motivo") else "")
+            etiqueta = (nombre(modo) if modo != "mixto" else _("Mixto")) + (_(" (forzado por temperatura)") if self.estado.get("motivo") else "")
             self.icono.poner(cpu, *COLOR.get(modo, ("8e5bd6", "ffffff")), f"{etiqueta} · CPU {cpu}°{gpu}{amb}\n{rpm}")
         else:
-            self.icono.poner(cpu, "9fb0bd", "101820", f"Sin servicio fancontrold · CPU {cpu}°{gpu}{amb}\n{rpm}")
+            self.icono.poner(cpu, "9fb0bd", "101820", f"{_('Sin servicio fancontrold')} · CPU {cpu}°{gpu}{amb}\n{rpm}")
         items = []
         if self.error:
-            items += [{"texto": "Sin servicio: ejecutá ./instalar.sh", "activo": False}, {}]
+            items += [{"texto": _("Sin servicio: ejecutá ./instalar.sh"), "activo": False}, {}]
         pwm_de = {"auto": "auto", **PWM_NIVEL}
         for k in MODOS:
-            items.append({"texto": ETIQUETA[pwm_de[k]], "tilde": modo == pwm_de[k], "radio": True, "activo": modo is not None,
+            items.append({"texto": nombre(pwm_de[k]), "tilde": modo == pwm_de[k], "radio": True, "activo": modo is not None,
                           "accion": lambda k=k: self.cambiar(k), "clave": f"todos-{k}"})
         if self.estado:
             items.append({})
             for i, n, r in s["fans"]:
                 actual = self.estado["modos"].get(str(i), "auto")
-                items.append({"texto": f"{n} · {rpm_txt(r)} · {ETIQUETA.get(actual, actual)}", "clave": f"fan{i}", "sub": [
-                    {"texto": ETIQUETA[pwm_de[k]], "tilde": actual == pwm_de[k], "radio": True, "clave": f"{i}-{k}",
+                items.append({"texto": f"{n} · {rpm_txt(r)} · {nombre(actual)}", "clave": f"fan{i}", "sub": [
+                    {"texto": nombre(pwm_de[k]), "tilde": actual == pwm_de[k], "radio": True, "clave": f"{i}-{k}",
                      "accion": lambda k=k, i=i: self.cambiar(k, str(i))} for k in MODOS]})
         items += [{}, {"texto": f"CPU {cpu}°{gpu}{amb}", "activo": False, "clave": "cpu"}]
-        items += [{}, {"texto": "Iniciar con la sesión", "tilde": AUTOSTART.exists(), "accion": self.inicio},
-                  {"texto": f"Fancontrol {VERSION}", "activo": False}, {"texto": "Salir", "accion": self.quit}]
+        items += [{}, {"texto": _("Iniciar con la sesión"), "tilde": AUTOSTART.exists(), "accion": self.inicio},
+                  {"texto": f"Fancontrol {VERSION}", "activo": False}, {"texto": _("Salir"), "accion": self.quit}]
         self.icono.menu.poner(items)
 
 

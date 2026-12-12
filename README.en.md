@@ -1,0 +1,69 @@
+# <img src="fancontrol.svg" width="40" align="top" alt=""> Fancontrol: Auto / Min / Mid / Max
+
+[Español](README.md) · **English**
+
+Fan control for a **Dell Precision T7610** (`dell_smm_hwmon`, 4 fans, plus the `amdgpu` GPU fan) from the KDE system tray and the console.
+The interface speaks English when the system language is English (`LANG=en_*`) or with `FANCONTROL_LANG=en`.
+
+- `fancontrold`: systemd service (root). Applies the mode and watches the temperature.
+- `fancontrol <level> [target]` (in `/usr/bin`): console. With no arguments it shows mode, temperatures and RPM.
+  Level: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (or `0`-`5`). Target: `all` (default), `cpu`, `chassis`, `gpu` or `1`-`4` (a single fan).
+  E.g. `sudo fancontrol max cpu`, `fancontrol auto`. The Spanish targets `todos` and `chasis` also work.
+  Levels 0-5 are linear PWM (level × 51) floored at 128; 0 applies the safe minimum (it never stops a fan).
+  **Unverified:** which real step 160, 192 and 224 give (I only measured 128 and 255; Dell works in steps).
+  `sudo` is not needed: the service accepts your user and root.
+- `fancontrol-tray`: icon with the CPU temperature and one color per level, and a menu with the 6 levels for all fans plus a submenu per fan with its RPM.
+
+## Screenshots
+
+Tray menu with one fan's submenu open. This is the real menu tree (`com.canonical.dbusmenu`) of the running program,
+drawn with Qt and the Breeze style (not a desktop screenshot). At the time the GPU was at Mid-max and the rest at Auto.
+
+![Tray menu](capturas/menu-en.png)
+
+Icon tooltip, with the mode, the temperatures and each fan's RPM (same technique: the actual text the program publishes):
+
+![Tooltip](capturas/tooltip-en.png)
+
+Tray icon, with the CPU temperature and one color per level:
+
+| <img src="capturas/icono-auto.png" width="48" alt="Auto"> | <img src="capturas/icono-min.png" width="48" alt="Min"> | <img src="capturas/icono-minmid.png" width="48" alt="Min-mid"> | <img src="capturas/icono-mid.png" width="48" alt="Mid"> | <img src="capturas/icono-midmax.png" width="48" alt="Mid-max"> | <img src="capturas/icono-max.png" width="48" alt="Max"> | <img src="capturas/icono-mixto.png" width="48" alt="Mixed"> |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Auto | Min | Min-mid | Mid | Mid-max | Max | Mixed |
+
+## Modes (measured on the machine)
+
+| Mode | What it does | Approx. RPM (CPU / chassis) |
+|---|---|---|
+| Auto | BIOS control (`pwm_enable=2`) | 3600 / 2550 at idle |
+| Max | Manual, `pwm=255` | 5750·5650 / 4250 |
+| Min | Manual, `pwm=128` (the lowest step; never 0 = stopped) | 1000 / 650 |
+| Min-mid, Mid, Mid-max | Manual, `pwm=160`, `192` and `224` | not measured |
+
+Dell has no continuous PWM: it works in steps, and values below 128 are rounded up to 128.
+
+## Safety
+
+- It always starts in **Auto**. When the service stops (or the tray dies, which doesn't matter) the fans go back to Auto.
+- With the CPU at 65° or more, everything that is not at Max goes back to Auto and you get a notification (the GPU fan, at 75°); it stays in Auto until you pick another level.
+- The service is copied to `/usr/local/lib/fancontrol`: root never runs code your user can edit. Only your user (and root) can talk to it through the socket.
+
+## Installation
+
+```bash
+sudo ./instalar.sh        # service + icon + /usr/bin/fancontrol
+./fancontrol-tray &       # tray ("Start with the session" in its menu)
+./fancontrol max
+```
+
+Needs Python 3 with the system PyGObject and pycairo. Uninstall: `sudo ./desinstalar.sh`.
+The installer also adds `/etc/sudoers.d/fancontrol-wheel` (passwordless `sudo fancontrol` for the `wheel` group), validated with `visudo`.
+
+## Pending / not tested
+
+- GPU fan (amdgpu, RX 550): included as `gpu` and in `all`; it reports no RPM and its steps are not measured. Own failsafe: GPU ≥ 75° goes back to Auto.
+- Other Dell models: the logic is that of `dell_smm`, but the steps are unverified.
+
+## Another machine or another operating system?
+
+[prompt.en.md](prompt.en.md) has a prompt to build the same thing for your hardware with an AI assistant.
