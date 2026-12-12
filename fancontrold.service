@@ -1,0 +1,18 @@
+[Unit]
+Description=Fancontrol: ventiladores Auto/Máx/Mín (Dell T7610)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/fancontrol/fancontrold
+ExecStopPost=/usr/local/lib/fancontrol/fancontrold --auto
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/fancontrol.env
+Restart=on-failure
+RestartSec=2
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""fancontrol <nivel> [objetivo]: sin argumentos muestra el estado. Sale con 1 si falla, 2 si el uso es inválido."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nucleo import NIVELES, OBJETIVOS, VERSION, FanError, leer, pedir, resumen  # noqa: E402
+
+AYUDA = f"""Fancontrol {VERSION}
+  fancontrol                      estado (modo, temperaturas, RPM)
+  fancontrol <nivel> [objetivo]
+    nivel     auto | min | minmid | mid | midmax | max   (o 0-5)
+    objetivo  todos (por defecto) | cpu | chasis | gpu | 1-4 (un ventilador)
+  Ej: sudo fancontrol auto cpu   ·   fancontrol max   ·   fancontrol mid 3
+  Niveles 0-5 = PWM lineal (nivel x 51), con piso en 128 (Dell no admite menos sin parar el ventilador).
+  min=128 minmid=160 mid=192 midmax=224 max=255 (escalones del Dell: los intermedios no están verificados). Con la CPU >= 65 grados todo lo que no sea max vuelve a auto.
+  fancontrol --version"""
+
+
+def main(args):
+    if args and args[0] in ("-h", "--help"):
+        return print(AYUDA) or 0
+    if args and args[0] == "--version":
+        return print(VERSION) or 0
+    if len(args) > 2 or (args and args[0].lower() not in NIVELES) or (len(args) == 2 and args[1].lower() not in OBJETIVOS + tuple(str(i) for i in range(1, 9)) + ("gpu",)):
+        print(AYUDA, file=sys.stderr)
+        return 2
+    try:
+        e = pedir(f"{args[1].lower() if len(args) == 2 else 'todos'} {NIVELES[args[0].lower()]}" if args else "estado")
+    except FanError as err:
+        print(f"fancontrol: {err}", file=sys.stderr)
+        return 1
+    print(resumen(e, leer()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

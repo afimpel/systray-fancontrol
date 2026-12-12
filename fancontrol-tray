@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Fancontrol: Auto/Máx/Mín. Ícono en la bandeja de KDE (StatusNotifierItem) con la temperatura de CPU.
+
+Clic o clic derecho: menú. No necesita root: le pide el modo al servicio fancontrold.
+--oculta es lo mismo (se acepta para el inicio con la sesión).
+"""
+import sys
+from pathlib import Path
+
+import cairo
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from menu_dbus import Menu  # noqa: E402
+from nucleo import ETIQUETA, NIVELES, PWM_NIVEL, RAIZ, VERSION, FanError, leer, modo_general, nombre, pedir, rpm_txt  # noqa: E402
+
+COLOR = {"auto": ("2e9e5b", "ffffff"), "128": ("2f6fd6", "ffffff"), "160": ("2f9fb0", "ffffff"), "192": ("c9a227", "000000"),
+         "224": ("d9722b", "ffffff"), "255": ("d63b3b", "ffffff")}
+MODOS = ["auto", *PWM_NIVEL]  # nombres de nivel, de menos a más
+AUTOSTART = Path.home() / ".config/autostart/fancontrol.desktop"
+DESKTOP = f"""[Desktop Entry]
+Type=Application
+Name=Fancontrol
+Comment=Ventiladores: Auto / Máx / Mín
+Exec={RAIZ}/fancontrol-tray
+Icon=fancontrol
+Terminal=false
+Categories=System;Monitor;
+"""
+
+
+def dibujar(texto, color, tinta):
+    """Ícono de 64x64 en el formato de la bandeja: ARGB32 big-endian."""
+    def rgb(h):
+        return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    n = 64
+    sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, n, n)
+    c = cairo.Context(sup)
+    c.set_source_rgb(*rgb(color))
+    c.paint()
+    c.select_font_face("sans-serif", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    c.set_font_size(42)
+    t = c.text_extents(texto)
+    c.move_to((n - t.width) / 2 - t.x_bearing, (n - t.height) / 2 - t.y_bearing)
+    c.set_source_rgb(*rgb(tinta))
+    c.show_text(texto)
+    sup.flush()
+    b = bytearray(sup.get_data())
+    b[0::4], b[1::4], b[2::4], b[3::4] = b[3::4], b[2::4], b[1::4], b[0::4]
+    return n, n, bytes(b)
+
+
+class Icono:
+    XML = """<node><interface name="org.kde.StatusNotifierItem">
+      <property name="Category" type="s" access="read"/><property name="Id" type="s" access="read"/>
+      <property name="Title" type="s" access="read"/><property name="Status" type="s" access="read"/>
+      <property name="IconName" type="s" access="read"/><property name="IconPixmap" type="a(iiay)" access="read"/>
+      <property name="ToolTip" type="(sa(iiay)ss)" access="read"/><property name="ItemIsMenu" type="b" access="read"/>
+      <property name="Menu" type="o" access="read"/>
+      <method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+      <method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+      <method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+      <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
+      <signal name="NewIcon"/><signal name="NewToolTip"/>
+    </interface></node>"""
+    RUTA, IFAZ, WATCHER = "/StatusNotifierItem", "org.kde.StatusNotifierItem", "org.kde.StatusNotifierWatcher"
+
+    def __init__(self):
+        self.actual = None
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.menu = Menu(self.bus)
+        self.poner("?", "9fb0bd", "101820", "Conectando…")
+        self.bus.register_object(self.RUTA, Gio.DBusNodeInfo.new_for_xml(self.XML).interfaces[0],
+                                 self.metodo, self.propiedad, None)
+        Gio.bus_watch_name_on_connection(self.bus, self.WATCHER, Gio.BusNameWatcherFlags.NONE, self.registrar, None)
+
+    def registrar(self, *_):
+        self.bus.call(self.WATCHER, "/StatusNotifierWatcher", self.WATCHER, "RegisterStatusNotifierItem",
+                      GLib.Variant("(s)", (self.bus.get_unique_name(),)), None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+    def metodo(self, _c, _s, _r, _i, _nombre, _p, inv):
+        inv.return_value(None)  # el menú sale con ContextMenu o Activate, según el escritorio
+
+    def propiedad(self, _c, _s, _r, _i, nombre):
+        return {"Category": GLib.Variant("s", "Hardware"), "Id": GLib.Variant("s", "fancontrol"),
+                "Title": GLib.Variant("s", "Fancontrol"), "Status": GLib.Variant("s", "Active"),
+                "IconName": GLib.Variant("s", ""), "IconPixmap": GLib.Variant("a(iiay)", [self.pixmap]),
+                "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], "Fancontrol", self.detalle)),
+                "ItemIsMenu": GLib.Variant("b", True), "Menu": GLib.Variant("o", Menu.RUTA)}[nombre]
+
+    def poner(self, texto, color, tinta, detalle):
+        if self.actual == (texto, color, tinta, detalle):
+            return
+        self.actual, self.detalle = (texto, color, tinta, detalle), detalle
+        self.pixmap = dibujar(texto, color, tinta)
+        for n in ("NewIcon", "NewToolTip"):
+            self.bus.emit_signal(None, self.RUTA, self.IFAZ, n, None)
+
+
+class App(Gio.Application):
+    def __init__(self):
+        super().__init__(application_id="local.Fancontrol", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.estado, self.error, self.avisado = None, None, None
+
+    def do_activate(self):
+        if hasattr(self, "icono"):
+            return  # ya hay uno corriendo: la segunda instancia solo se cierra
+        self.hold()
+        self.icono = Icono()
+        self.refrescar()
+        GLib.timeout_add_seconds(3, self.refrescar)
+
+    def refrescar(self):
+        try:
+            self.estado, self.error = pedir("estado"), None
+        except FanError as e:
+            self.estado, self.error = None, str(e)
+        self.sensores = leer()
+        if self.estado and self.estado.get("motivo") and self.estado["motivo"] != self.avisado:
+            self.notificar("Mín cancelado: vuelve a Auto", self.estado["motivo"])
+        self.avisado = self.estado.get("motivo") if self.estado else None
+        self.pintar()
+        return True
+
+    def cambiar(self, modo, objetivo="todos"):
+        try:
+            self.estado, self.error = pedir(f"{objetivo} {NIVELES[modo]}"), None
+        except FanError as e:
+            self.estado, self.error = None, str(e)
+            self.notificar("Fancontrol", self.error)
+        self.refrescar()
+
+    def notificar(self, titulo, texto):
+        self.icono.bus.call(
+            "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
+            GLib.Variant("(susssasa{sv}i)", ("Fancontrol", 0, "fancontrol", titulo, texto, [], {}, -1)),
+            None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+    def inicio(self):
+        if AUTOSTART.exists():
+            AUTOSTART.unlink()
+        else:
+            AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+            AUTOSTART.write_text(DESKTOP)
+        self.pintar()
+
+    def pintar(self):
+        s = self.sensores
+        cpu = f"{s['cpu']:.0f}" if s["cpu"] is not None else "?"
+        rpm = "\n".join(f"{n}: {rpm_txt(r)}" for _, n, r in s["fans"])
+        amb = f" · Ambiente {s['ambiente']:.0f}°" if s["ambiente"] else ""
+        gpu = f" · GPU {s['gpu']:.0f}°" if s["gpu"] else ""
+        modo = modo_general(self.estado) if self.estado else None
+        if modo:
+            etiqueta = (nombre(modo) if modo != "mixto" else "Mixto") + (" (forzado por temperatura)" if self.estado.get("motivo") else "")
+            self.icono.poner(cpu, *COLOR.get(modo, ("8e5bd6", "ffffff")), f"{etiqueta} · CPU {cpu}°{gpu}{amb}\n{rpm}")
+        else:
+            self.icono.poner(cpu, "9fb0bd", "101820", f"Sin servicio fancontrold · CPU {cpu}°{gpu}{amb}\n{rpm}")
+        items = []
+        if self.error:
+            items += [{"texto": "Sin servicio: ejecutá ./instalar.sh", "activo": False}, {}]
+        pwm_de = {"auto": "auto", **PWM_NIVEL}
+        for k in MODOS:
+            items.append({"texto": ETIQUETA[pwm_de[k]], "tilde": modo == pwm_de[k], "radio": True, "activo": modo is not None,
+                          "accion": lambda k=k: self.cambiar(k), "clave": f"todos-{k}"})
+        if self.estado:
+            items.append({})
+            for i, n, r in s["fans"]:
+                actual = self.estado["modos"].get(str(i), "auto")
+                items.append({"texto": f"{n} · {rpm_txt(r)} · {ETIQUETA.get(actual, actual)}", "clave": f"fan{i}", "sub": [
+                    {"texto": ETIQUETA[pwm_de[k]], "tilde": actual == pwm_de[k], "radio": True, "clave": f"{i}-{k}",
+                     "accion": lambda k=k, i=i: self.cambiar(k, str(i))} for k in MODOS]})
+        items += [{}, {"texto": f"CPU {cpu}°{gpu}{amb}", "activo": False, "clave": "cpu"}]
+        items += [{}, {"texto": "Iniciar con la sesión", "tilde": AUTOSTART.exists(), "accion": self.inicio},
+                  {"texto": f"Fancontrol {VERSION}", "activo": False}, {"texto": "Salir", "accion": self.quit}]
+        self.icono.menu.poner(items)
+
+
+if __name__ == "__main__":
+    GLib.set_prgname("fancontrol")
+    App().run([sys.argv[0]])

@@ -1,0 +1,45 @@
+# <img src="fancontrol.svg" width="40" align="top" alt=""> Fancontrol: Auto / Máx / Mín
+
+Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4 ventiladores) desde la bandeja de KDE y la consola.
+
+- `fancontrold`: servicio systemd (root). Aplica el modo y vigila la temperatura.
+- `fancontrol <nivel> [objetivo]` (en `/usr/bin`): consola. Sin argumentos muestra modo, temperaturas y RPM.
+  Nivel: `auto`, `min`, `minmid`, `mid`, `midmax`, `max` (o `0`-`5`). Objetivo: `todos` (por defecto), `cpu`, `chasis`, `gpu` o `1`-`4` (un ventilador). Ej: `sudo fancontrol max cpu`, `fancontrol auto`.
+  Los niveles 0-5 son PWM lineal (nivel × 51) con piso en 128; el 0 aplica el mínimo seguro (nunca para el ventilador). **Sin verificar:** qué escalón real dan 160, 192 y 224 (solo medí 128 y 255; Dell trabaja por escalones).
+  `sudo` no hace falta: el servicio acepta a tu usuario y a root.
+- `fancontrol-tray`: ícono con la temperatura de CPU (verde Auto, rojo Máx, azul Mín) y menú con los tres modos y las RPM.
+
+## Modos (medidos en el equipo)
+
+| Modo | Qué hace | RPM aprox. (CPU / chasis) |
+|---|---|---|
+| Auto | Control de la BIOS (`pwm_enable=2`) | 3600 / 2550 en reposo |
+| Máx | Manual, `pwm=255` | 5750·5650 / 4250 |
+| Mín | Manual, `pwm=128` (el escalón más bajo; nunca 0 = parado) | 1000 / 650 |
+
+Dell no tiene PWM continuo: son escalones, y valores menores a 128 se redondean a 128.
+
+## Seguridad
+
+- Arranca siempre en **Auto**. Al detenerse el servicio (o caerse la bandeja, que no importa) los ventiladores quedan en Auto.
+- En **Mín**, si la CPU llega a 65° vuelve a Auto y avisa; queda en Auto hasta que elijas otro modo.
+- El servicio se copia a `/usr/local/lib/fancontrol`: root no ejecuta código editable por tu usuario. Solo tu usuario (y root) puede hablarle por el socket.
+
+## Instalación
+
+```bash
+sudo ./instalar.sh        # servicio + ícono
+./fancontrol-tray &       # bandeja ("Iniciar con la sesión" en su menú)
+./fancontrol max
+```
+
+Necesita Python 3 con PyGObject y pycairo del sistema. Desinstalar: `sudo ./desinstalar.sh`.
+
+## Pendiente / no probado
+
+- Ventilador de la GPU (amdgpu, RX 550): incluido como `gpu` y en `todos`; no reporta RPM y sus escalones no están medidos. Failsafe propio: GPU ≥ 75° vuelve a Auto.
+- Otros modelos Dell: la lógica es la de `dell_smm`, pero los escalones no están verificados.
+
+## ¿Otro equipo u otro sistema operativo?
+
+En [prompt.md](prompt.md) hay un prompt para armar lo mismo con tu hardware, usando un asistente de IA.

@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Servicio (root) que aplica el modo de los ventiladores, por ventilador (también por grupo cpu / chasis): auto o un PWM 128-255.
+
+Dell Precision T7610 (dell_smm_hwmon): cada ventilador tiene escalones, no PWM continuo.
+Medido en el equipo: 255 = máximo; 128 = bajo (~1000/~650 RPM); valores menores se redondean a 128; 0 = parado (nunca se escribe).
+
+Seguridad: arranca siempre en Auto; si la CPU pasa el umbral, todo lo que no esté al máximo vuelve a Auto y queda así hasta que se elija otro modo;
+al detenerse (señal o ExecStopPost) deja Auto. Reaplica el modo cada ciclo por si la BIOS lo pisa.
+"""
+import json
+import os
+import signal
+import socket
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nucleo import hwmon, leer  # noqa: E402
+
+SYSFS = os.environ.get("FANCONTROL_SYSFS", "/sys/class/hwmon")
+RUTA = os.environ.get("FANCONTROL_SOCK", "/run/fancontrol/sock")
+UID = int(os.environ.get("FANCONTROL_UID", "-1"))
+LIMITE_GPU = float(os.environ.get("FANCONTROL_LIMITE_GPU", "75"))  # °C de GPU
+LIMITE_MIN = float(os.environ.get("FANCONTROL_LIMITE_MIN", "65"))  # °C de CPU: en Mín, por encima vuelve a Auto
+CICLO = 2.0
+MINIMO = 128  # el escalón más bajo que no para el ventilador (medido); 0 nunca se escribe
+
+# modo por ventilador (clave: su número como texto): "auto" o un PWM como texto ("128" ... "255")
+modos, motivo = {}, None
+
+
+def ventiladores():
+    """[(clave, grupo, ruta del pwm)]: dell_smm (clave = su número; cpu o chasis según su etiqueta) y amdgpu (clave gpu)."""
+    r = []
+    for h in hwmon("dell_smm", SYSFS):
+        for i in range(1, 9):
+            if (h / f"pwm{i}_enable").exists():
+                etiqueta = h / f"fan{i}_label"
+                r.append((str(i), "cpu" if etiqueta.exists() and etiqueta.read_text().startswith("Processor") else "chasis", h / f"pwm{i}"))
+    for n, h in enumerate(hwmon("amdgpu", SYSFS), 1):
+        if (h / "pwm1_enable").exists():
+            r.append(("gpu" if n == 1 else f"gpu{n}", "gpu", h / "pwm1"))
+    return r
+
+
+def poner(ruta, valor):
+    try:
+        ruta.write_text(f"{valor}\n")
+    except OSError as e:
+        print(f"no pude escribir {ruta}: {e}", flush=True)
+
+
+def aplicar(m=None):
+    """Auto devuelve el control a la BIOS; si no, manual con el PWM (se reescribe cada ciclo)."""
+    for clave, _g, pwm in ventiladores():
+        modo = "auto" if m == "auto" else modos.get(clave, "auto")
+        enable = pwm.with_name(pwm.name + "_enable")
+        if modo == "auto":
+            poner(enable, 2)
+        else:
+            poner(enable, 1)
+            poner(pwm, max(int(modo), MINIMO))
+
+
+def ciclo():
+    """Vigila la temperatura y reaplica. Pasado el umbral, todo lo que no sea 255 vuelve a Auto."""
+    global motivo
+    s = leer(SYSFS)
+    for n, m in modos.items():
+        t, lim, que = (s["gpu"], LIMITE_GPU, "GPU") if n.startswith("gpu") else (s["cpu"], LIMITE_MIN, "CPU")
+        if m not in ("auto", "255") and t is not None and t >= lim:
+            modos[n], motivo = "auto", f"{que} {t:.0f}° ≥ {lim:.0f}°"
+            print(f"ventilador {n} vuelve a Auto: {motivo}", flush=True)
+    aplicar()
+
+
+def estado():
+    return {"modos": {k: modos.get(k, "auto") for k, _g, _p in ventiladores()}, "motivo": motivo}
+
+
+def atender(c):
+    global motivo
+    c.settimeout(2)
+    uid = struct.unpack("3i", c.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[1]
+    if uid not in (0, UID, os.getuid()):
+        return c.sendall(b'{"error": "no autorizado"}\n')
+    orden = c.makefile().readline().split()  # "estado" | "<todos|cpu|chasis|gpu|clave de ventilador> <auto|PWM 1-255>"
+    if orden != ["estado"]:
+        fans = {k: g for k, g, _p in ventiladores()}
+        if len(orden) != 2 or not (orden[0] in ("todos", "cpu", "chasis", "gpu") or orden[0] in fans) or not (
+                orden[1] == "auto" or orden[1].isdigit() and 1 <= int(orden[1]) <= 255):
+            return c.sendall(b'{"error": "orden desconocida"}\n')
+        for n, g in fans.items():
+            if orden[0] in ("todos", g, n):
+                modos[n] = orden[1] if orden[1] == "auto" else str(max(int(orden[1]), MINIMO))
+        motivo = None
+        aplicar()
+    c.sendall(json.dumps(estado()).encode() + b"\n")
+
+
+def salir(*_):
+    aplicar("auto")
+    Path(RUTA).unlink(missing_ok=True)
+    sys.exit(0)
+
+
+def main():
+    if "--auto" in sys.argv:  # ExecStopPost: deja todo en Auto y sale
+        return aplicar("auto")
+    for s in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, salir)
+    Path(RUTA).parent.mkdir(parents=True, exist_ok=True)
+    Path(RUTA).unlink(missing_ok=True)
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(RUTA)
+    os.chmod(RUTA, 0o660 if UID >= 0 else 0o600)
+    if UID >= 0:
+        os.chown(RUTA, UID, -1)
+    srv.listen(4)
+    srv.settimeout(CICLO)
+    aplicar("auto")
+    print("fancontrold listo, modo auto", flush=True)
+    while True:
+        try:
+            c, _ = srv.accept()
+            with c:
+                try:
+                    atender(c)
+                except OSError:
+                    pass
+        except socket.timeout:
+            pass
+        ciclo()
+
+
+if __name__ == "__main__":
+    main()

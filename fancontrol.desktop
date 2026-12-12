@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fancontrol
+Comment=Ventiladores: Auto / Máx / Mín
+Exec=fancontrol-tray
+Icon=fancontrol
+Terminal=false
+Categories=System;Monitor;

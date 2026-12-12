@@ -1,0 +1,24 @@
+# Cambios
+
+## 1.0.0 (2026-12-11)
+
+- Primera versión publicada: servicio root, consola `fancontrol`, bandeja con niveles en general y por ventilador (incluida la GPU), `prompt.md` para adaptarlo a otro hardware.
+
+## 0.4.0 (2026-12-11)
+
+- Se suma el ventilador de la GPU (amdgpu) como `gpu`: entra en `todos`, tiene submenú propio y failsafe a 75°.
+
+## 0.3.0 (2026-12-11)
+
+- Niveles `auto/min/minmid/mid/midmax/max` (128/160/192/224/255) en consola y bandeja, en general y por ventilador (submenú por fan). El servicio guarda el modo por ventilador.
+
+## 0.2.0 (2026-12-11)
+
+- `fancontrol <nivel> [objetivo]`: niveles auto/0-5/min/max y objetivos cpu/chasis/todos; el servicio guarda el modo por grupo.
+- `instalar.sh` deja el comando en `/usr/bin/fancontrol`.
+- Failsafe más general: con CPU ≥ 65° todo lo que no esté al máximo vuelve a Auto.
+
+## 0.1.0 (2026-12-11)
+
+- Primera versión: servicio root `fancontrold`, consola `fancontrol` y bandeja `fancontrol-tray` con Auto / Máx / Mín.
+- Failsafe: en Mín, CPU ≥ 65° vuelve a Auto. Al detener el servicio queda en Auto.

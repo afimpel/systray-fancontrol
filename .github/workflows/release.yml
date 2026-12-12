@@ -1,0 +1,19 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: El tag debe coincidir con VERSION
+        run: test "${GITHUB_REF_NAME}" = "v$(cat VERSION)"
+      - name: Sintaxis
+        run: python3 -m py_compile fancontrold fancontrol fancontrol-tray nucleo.py menu_dbus.py && bash -n instalar.sh desinstalar.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "Fancontrol $GITHUB_REF_NAME" --notes-file CHANGELOG.md

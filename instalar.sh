@@ -1,0 +1,29 @@
+#!/bin/bash
+# Instala el servicio root (copia a /usr/local/lib/fancontrol: root no corre código editable por el usuario).
+# Uso: sudo ./instalar.sh
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Correr con sudo: sudo ./instalar.sh" >&2; exit 1; }
+[ -n "${SUDO_UID:-}" ] || { echo "Usar sudo (necesito saber qué usuario controla los ventiladores)" >&2; exit 1; }
+aqui="$(cd "$(dirname "$0")" && pwd)"
+modprobe dell_smm_hwmon 2>/dev/null || true
+install -d /usr/local/lib/fancontrol
+install -m755 "$aqui/fancontrold" /usr/local/lib/fancontrol/fancontrold
+install -m755 "$aqui/fancontrol" /usr/local/lib/fancontrol/fancontrol
+ln -sf /usr/local/lib/fancontrol/fancontrol /usr/bin/fancontrol
+install -m644 "$aqui/nucleo.py" "$aqui/VERSION" /usr/local/lib/fancontrol/
+printf 'FANCONTROL_UID=%s\n' "$SUDO_UID" > /etc/fancontrol.env
+install -m644 "$aqui/fancontrold.service" /etc/systemd/system/fancontrold.service
+install -Dm644 "$aqui/fancontrol.svg" /usr/share/icons/hicolor/scalable/apps/fancontrol.svg
+install -Dm644 "$aqui/fancontrol.desktop" /usr/share/applications/fancontrol.desktop
+sed -i "s|^Exec=.*|Exec=$aqui/fancontrol-tray|" /usr/share/applications/fancontrol.desktop
+# sudo sin clave para el grupo wheel (el comando es root:root y no editable por el usuario)
+tmp="$(mktemp)"
+echo '%wheel ALL=(ALL) NOPASSWD: /usr/bin/fancontrol' > "$tmp"
+visudo -cf "$tmp" >/dev/null && install -m440 -o root -g root "$tmp" /etc/sudoers.d/fancontrol-wheel
+rm -f "$tmp"
+systemctl daemon-reload
+systemctl enable fancontrold.service
+systemctl restart fancontrold.service
+sleep 1
+systemctl --no-pager --lines=3 status fancontrold.service || true
+echo "Listo. Probá: fancontrol   ·   sudo fancontrol max cpu   ·   $aqui/fancontrol-tray"
