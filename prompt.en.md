@@ -82,6 +82,8 @@ Split it into three pieces. This weighs the most in the design:
    - It **always starts in Auto**.
    - It stores the mode **per fan** and reapplies it every ~2 s.
    - **Failsafe:** if the temperature crosses a threshold, everything that is not at maximum goes back to Auto and notifies. CPU threshold according to the processor (the original uses 65°) and a separate one for the GPU (75°). Each fan watches the temperature of its own chip.
+   - **Working temperature (boost):** if the CPU stays `WORK_ABOVE` degrees over the working temperature (`WORK_TEMP`) for `WORK_MINUTES` straight minutes, the PC fans (not the GPU one) go to maximum whatever the mode, until the CPU drops to `WORK_TEMP - WORK_BELOW`; then the chosen mode comes back (hysteresis; the counter resets if it falls under the threshold). Original: 39 / +7 / 10 min / -3. The service status exposes `refuerzo` (boost).
+   - **Configuration through environment variables in English** (`FANCONTROL_WORK_TEMP`, `_WORK_ABOVE`, `_WORK_MINUTES`, `_WORK_BELOW`, `_LIMIT_CPU`, `_LIMIT_GPU`) in a file the unit reads (`EnvironmentFile`). The installer adds the missing ones with their default and **never overwrites** what the user edited.
    - On stop (signal or `ExecStopPost`) it leaves **everything in Auto**. If the tray dies, the fans must not be left at Min.
 2. **Unprivileged console.** `fancontrol <level> [target]`.
    - Levels: `auto min minmid mid midmax max` (the steps between the measured floor and 255; if some turn out equal, don't offer them as different).
@@ -114,6 +116,7 @@ Console and tray talk to the service through a **local socket** (Unix socket und
 - **Running repo code as root.** That's a privilege escalation: copy, don't link.
 - **Names that shadow functions.** In the tray, a loop variable with the same name as an imported function broke the whole menu. Twice: the second time it was `_`, the translation function, shadowed by a throwaway `_`. Check it.
 - **Testing a new tray with another one already open.** With a single instance, the second one forwards to the first and it looks like nothing happened: kill the old one first.
+- **Overwriting the user's config on reinstall.** The installer rewrote the whole variables file and lost what the user had edited: touch only your own line and add the missing ones.
 - **Testing against real hardware without a safety net.** Test first with a fake sysfs (`FANCONTROL_SYSFS` and `FANCONTROL_SOCK` variables) and only then on the machine.
 
 ## What I want at the end

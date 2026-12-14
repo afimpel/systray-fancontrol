@@ -13,6 +13,7 @@ import signal
 import socket
 import struct
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,13 +22,22 @@ from nucleo import _, hwmon, leer  # noqa: E402
 SYSFS = os.environ.get("FANCONTROL_SYSFS", "/sys/class/hwmon")
 RUTA = os.environ.get("FANCONTROL_SOCK", "/run/fancontrol/sock")
 UID = int(os.environ.get("FANCONTROL_UID", "-1"))
-LIMITE_GPU = float(os.environ.get("FANCONTROL_LIMITE_GPU", "75"))  # °C de GPU
-LIMITE_MIN = float(os.environ.get("FANCONTROL_LIMITE_MIN", "65"))  # °C de CPU: en Mín, por encima vuelve a Auto
+# los nombres viejos en español (FANCONTROL_LIMITE_*) siguen valiendo si ya estaban en /etc/fancontrol.env
+LIMIT_GPU = float(os.environ.get("FANCONTROL_LIMIT_GPU", os.environ.get("FANCONTROL_LIMITE_GPU", "75")))  # °C de GPU
+LIMIT_CPU = float(os.environ.get("FANCONTROL_LIMIT_CPU", os.environ.get("FANCONTROL_LIMITE_MIN", "65")))  # °C de CPU: en Mín, por encima vuelve a Auto
+# Refuerzo por temperatura de trabajo (todo configurable en /etc/fancontrol.env):
+# si la CPU pasa WORK_TEMP + ABOVE °C durante MINUTES seguidos, los ventiladores del PC van a 255 (sea cual sea el modo)
+# hasta que la CPU baje a WORK_TEMP - BELOW °C; ahí vuelve el modo elegido.
+WORK_TEMP = float(os.environ.get("FANCONTROL_WORK_TEMP", "39"))
+ABOVE = float(os.environ.get("FANCONTROL_WORK_ABOVE", "7"))
+MINUTES = float(os.environ.get("FANCONTROL_WORK_MINUTES", "10"))
+BELOW = float(os.environ.get("FANCONTROL_WORK_BELOW", "3"))
 CICLO = 2.0
 MINIMO = 128  # el escalón más bajo que no para el ventilador (medido); 0 nunca se escribe
 
 # modo por ventilador (clave: su número como texto): "auto" o un PWM como texto ("128" ... "255")
 modos, motivo = {}, None
+refuerzo, desde = False, None  # refuerzo activo; desde cuándo (monotonic) la CPU está por encima del umbral
 
 
 def ventiladores():
@@ -54,7 +64,7 @@ def poner(ruta, valor):
 def aplicar(m=None):
     """Auto devuelve el control a la BIOS; si no, manual con el PWM (se reescribe cada ciclo)."""
     for clave, _g, pwm in ventiladores():
-        modo = "auto" if m == "auto" else modos.get(clave, "auto")
+        modo = "auto" if m == "auto" else ("255" if refuerzo and _g != "gpu" else modos.get(clave, "auto"))
         enable = pwm.with_name(pwm.name + "_enable")
         if modo == "auto":
             poner(enable, 2)
@@ -63,12 +73,32 @@ def aplicar(m=None):
             poner(pwm, max(int(modo), MINIMO))
 
 
+def vigilar_trabajo(cpu):
+    """Temperatura de trabajo: activa/desactiva el refuerzo (histéresis: sube con WORK_TEMP+ABOVE sostenido, baja con WORK_TEMP-BELOW)."""
+    global refuerzo, desde
+    if cpu is None:
+        return
+    if refuerzo:
+        if cpu <= WORK_TEMP - BELOW:
+            refuerzo, desde = False, None
+            print(_("refuerzo terminado: CPU {:.0f}° ≤ {:.0f}°, vuelve el modo elegido").format(cpu, WORK_TEMP - BELOW), flush=True)
+    elif cpu >= WORK_TEMP + ABOVE:
+        desde = desde or time.monotonic()
+        if time.monotonic() - desde >= MINUTES * 60:
+            refuerzo = True
+            print(_("refuerzo: CPU {:.0f}° ≥ {:.0f}° durante {:g} min, ventiladores del PC al máximo hasta {:.0f}°").format(
+                cpu, WORK_TEMP + ABOVE, MINUTES, WORK_TEMP - BELOW), flush=True)
+    else:
+        desde = None
+
+
 def ciclo():
     """Vigila la temperatura y reaplica. Pasado el umbral, todo lo que no sea 255 vuelve a Auto."""
     global motivo
     s = leer(SYSFS)
+    vigilar_trabajo(s["cpu"])
     for n, m in modos.items():
-        t, lim, que = (s["gpu"], LIMITE_GPU, "GPU") if n.startswith("gpu") else (s["cpu"], LIMITE_MIN, "CPU")
+        t, lim, que = (s["gpu"], LIMIT_GPU, "GPU") if n.startswith("gpu") else (s["cpu"], LIMIT_CPU, "CPU")
         if m not in ("auto", "255") and t is not None and t >= lim:
             modos[n], motivo = "auto", f"{que} {t:.0f}° ≥ {lim:.0f}°"
             print(_("ventilador {} vuelve a Auto: {}").format(n, motivo), flush=True)
@@ -76,7 +106,7 @@ def ciclo():
 
 
 def estado():
-    return {"modos": {k: modos.get(k, "auto") for k, _g, _p in ventiladores()}, "motivo": motivo}
+    return {"modos": {k: modos.get(k, "auto") for k, _g, _p in ventiladores()}, "motivo": motivo, "refuerzo": refuerzo}
 
 
 def atender(c):

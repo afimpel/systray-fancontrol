@@ -13,6 +13,7 @@ The interface speaks English when the system language is English (`LANG=en_*`) o
   **Note:** on the T7610 there are only two manual steps, measured across all 5 levels: **low** (128 and 160) and **high** (192, 224 and 255). The middle levels are not intermediate speeds.
   `sudo` is not needed: the service accepts your user and root.
 - `fancontrol-tray`: two tray icons, each with its own menu: **PC** (CPU temperature, one color per level, the 6 levels and a submenu per fan with its RPM) and **GPU** (its temperature and the 6 levels). With `agrupar=si` in `~/.config/fancontrol/tray.conf` (or the "Group PC and GPU" menu item, which restarts the tray) you get a single icon with PC and GPU blocks in the same menu. Default: separate.
+- **Working temperature** (in `/etc/fancontrol.env`, kept by the installer): if the CPU stays above `FANCONTROL_WORK_TEMP` + `FANCONTROL_WORK_ABOVE` (39 + 7 = 46 °C) for `FANCONTROL_WORK_MINUTES` (10) straight minutes, the PC fans go to 255 —whatever the mode— until the CPU drops to `FANCONTROL_WORK_TEMP` − `FANCONTROL_WORK_BELOW` (39 − 3 = 36 °C); then the chosen mode comes back. After editing: `sudo systemctl restart fancontrold`.
 
 ## Screenshots
 
@@ -52,8 +53,24 @@ Dell has no continuous PWM: it works in steps, and values below 128 are rounded 
 ## Safety
 
 - It always starts in **Auto**. When the service stops (or the tray dies, which doesn't matter) the fans go back to Auto.
-- With the CPU at 65° or more, everything that is not at Max goes back to Auto and you get a notification (the GPU fan, at 75°); it stays in Auto until you pick another level.
+- With the CPU at 65° or more (`FANCONTROL_LIMIT_CPU`), everything that is not at Max goes back to Auto and you get a notification (the GPU fan, at 75°: `FANCONTROL_LIMIT_GPU`); it stays in Auto until you pick another level.
+- If the CPU stays above 46 °C for 10 min, the PC is boosted to 100 % until it drops to 36 °C (see Configuration).
 - The service is copied to `/usr/local/lib/fancontrol`: root never runs code your user can edit. Only your user (and root) can talk to it through the socket.
+
+## Configuration
+
+Variables in `/etc/fancontrol.env` (the installer adds the missing ones with their default and never overwrites what you edited). After editing: `sudo systemctl restart fancontrold.service`.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FANCONTROL_WORK_TEMP` | 39 | CPU working temperature (°C) |
+| `FANCONTROL_WORK_ABOVE` | 7 | Degrees above the working temperature that trigger the boost (39 + 7 = 46 °C) |
+| `FANCONTROL_WORK_MINUTES` | 10 | Straight minutes above it before it kicks in (decimals allowed) |
+| `FANCONTROL_WORK_BELOW` | 3 | The boost (PC at 100 %) lasts until the CPU is this many degrees under the working temperature (39 − 3 = 36 °C) |
+| `FANCONTROL_LIMIT_CPU` | 65 | CPU at this value or more: anything not at Max goes back to Auto |
+| `FANCONTROL_LIMIT_GPU` | 75 | Same for the GPU |
+
+The old names `FANCONTROL_LIMITE_MIN` and `FANCONTROL_LIMITE_GPU` still work. The boost only touches the PC fans (CPU and chassis), not the GPU one.
 
 ## Installation
 

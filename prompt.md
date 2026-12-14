@@ -82,6 +82,8 @@ Separá en tres piezas. Esto es lo que más pesa en el diseño:
    - Arranca **siempre en Auto**.
    - Guarda el modo **por ventilador** y lo reaplica cada ~2 s.
    - **Failsafe:** si la temperatura pasa un umbral, todo lo que no esté al máximo vuelve a Auto y avisa. Umbral de CPU según el procesador (el original usa 65°) y uno aparte para la GPU (75°). Cada ventilador mira la temperatura de su propio chip.
+   - **Temperatura de trabajo (refuerzo):** si la CPU se queda `WORK_ABOVE` grados por encima de la de trabajo (`WORK_TEMP`) durante `WORK_MINUTES` minutos seguidos, los ventiladores del PC (no el de la GPU) van al máximo, sea cual sea el modo, hasta que la CPU baje a `WORK_TEMP - WORK_BELOW`; ahí vuelve el modo elegido (histéresis, el contador se reinicia si baja del umbral). Original: 39 / +7 / 10 min / -3. El estado del servicio expone `refuerzo`.
+   - **Configuración con variables de entorno en inglés** (`FANCONTROL_WORK_TEMP`, `_WORK_ABOVE`, `_WORK_MINUTES`, `_WORK_BELOW`, `_LIMIT_CPU`, `_LIMIT_GPU`) en un archivo que lee la unidad (`EnvironmentFile`). El instalador agrega las que faltan con su valor por defecto y **no pisa** las que el usuario editó.
    - Al detenerse (señal o `ExecStopPost`) deja **todo en Auto**. Si la bandeja se cae, los ventiladores no pueden quedar en Mín.
 2. **Consola sin privilegios.** `fancontrol <nivel> [objetivo]`.
    - Niveles: `auto min minmid mid midmax max` (los escalones entre el piso medido y 255).
@@ -114,6 +116,7 @@ Consola y bandeja hablan con el servicio por un **socket local** (Unix socket en
 - **Código del repo ejecutado como root.** Es una escalada de privilegios: copiá, no enlaces.
 - **Nombres que pisan funciones.** En la bandeja, una variable de bucle con el mismo nombre que una función importada rompió el menú entero. Dos veces: la segunda fue `_`, la función de traducción, pisada por un `_` descartable. Revisalo.
 - **Probar una bandeja nueva con otra ya abierta.** Con instancia única, la segunda se reenvía a la primera y parece que no pasó nada: matá la vieja antes.
+- **Pisar la configuración del usuario al reinstalar.** El instalador reescribía todo el archivo de variables y perdía lo que el usuario había editado: tocá solo tu línea y agregá las que faltan.
 - **Probar contra el hardware real sin una red de seguridad.** Probá primero con un sysfs falso (variables `FANCONTROL_SYSFS` y `FANCONTROL_SOCK`) y recién después en el equipo.
 
 ## Qué quiero al final

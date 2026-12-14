@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.3.0 (2026-12-14)
+
+- Temperatura de trabajo (todo configurable en `/etc/fancontrol.env`): si la CPU pasa 39 + 7 °C durante 10 min seguidos, los ventiladores del PC van al 100 % (255) hasta que baje a 39 − 3 °C, y vuelve el modo elegido. Variables `FANCONTROL_WORK_TEMP`, `_ABOVE`, `_MINUTES`, `_BELOW`. El estado expone `refuerzo`. `instalar.sh` ya no pisa el resto de `/etc/fancontrol.env`. Los umbrales pasan a `FANCONTROL_LIMIT_CPU` y `FANCONTROL_LIMIT_GPU` (los `FANCONTROL_LIMITE_*` siguen valiendo).
+- Working temperature (all configurable in `/etc/fancontrol.env`): if the CPU stays above 39 + 7 °C for 10 straight minutes, the PC fans go to 100 % (255) until it drops to 39 − 3 °C, then the chosen mode comes back. Variables `FANCONTROL_WORK_TEMP`, `_ABOVE`, `_MINUTES`, `_BELOW`. The status exposes `refuerzo`. `instalar.sh` no longer overwrites the rest of `/etc/fancontrol.env`. The thresholds are now `FANCONTROL_LIMIT_CPU` and `FANCONTROL_LIMIT_GPU` (the old `FANCONTROL_LIMITE_*` still work).
+
 ## 1.2.4 (2026-12-12)
 
 - El nombre pasa a mostrar los seis niveles, que se mantienen: «Fancontrol: Auto / Mín / Mín-medio / Medio / Medio-máx / Máx» en el título de los README, en el comentario del acceso directo y del inicio con la sesión, y en la descripción del servicio.

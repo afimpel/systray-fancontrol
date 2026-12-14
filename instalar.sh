@@ -13,7 +13,14 @@ install -m755 "$aqui/fancontrold" /usr/local/lib/fancontrol/fancontrold
 install -m755 "$aqui/fancontrol" /usr/local/lib/fancontrol/fancontrol
 ln -sf /usr/local/lib/fancontrol/fancontrol /usr/bin/fancontrol
 install -m644 "$aqui/nucleo.py" "$aqui/VERSION" /usr/local/lib/fancontrol/
-printf 'FANCONTROL_UID=%s\n' "$SUDO_UID" > /etc/fancontrol.env
+# solo se reescribe la línea del usuario: lo demás (umbrales, temperatura de trabajo) es configuración del usuario y se conserva
+touch /etc/fancontrol.env
+sed -i '/^FANCONTROL_UID=/d' /etc/fancontrol.env
+printf 'FANCONTROL_UID=%s\n' "$SUDO_UID" >> /etc/fancontrol.env
+# temperatura de trabajo: se agregan los valores por defecto solo si faltan (los que ya editó el usuario no se tocan)
+for kv in FANCONTROL_WORK_TEMP=39 FANCONTROL_WORK_ABOVE=7 FANCONTROL_WORK_MINUTES=10 FANCONTROL_WORK_BELOW=3; do
+    grep -q "^${kv%%=*}=" /etc/fancontrol.env || echo "$kv" >> /etc/fancontrol.env
+done
 install -m644 "$aqui/fancontrold.service" /etc/systemd/system/fancontrold.service
 install -Dm644 "$aqui/fancontrol.svg" /usr/share/icons/hicolor/scalable/apps/fancontrol.svg
 install -Dm644 "$aqui/fancontrol.desktop" /usr/share/applications/fancontrol.desktop

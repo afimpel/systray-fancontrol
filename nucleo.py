@@ -13,6 +13,9 @@ EN = {  # español (idioma base) -> inglés; se usa si FANCONTROL_LANG, LC_ALL, 
     " (forzado por temperatura)": " (forced by temperature)",
     "no hay servicio fancontrold ({}); ¿corriste ./instalar.sh?": "fancontrold service not available ({}); did you run ./instalar.sh?",
     "orden desconocida": "unknown command", "no autorizado": "not authorized",
+    " · REFUERZO al máximo": " · BOOST at max",
+    "refuerzo terminado: CPU {:.0f}° ≤ {:.0f}°, vuelve el modo elegido": "boost over: CPU {:.0f}° ≤ {:.0f}°, chosen mode restored",
+    "refuerzo: CPU {:.0f}° ≥ {:.0f}° durante {:g} min, ventiladores del PC al máximo hasta {:.0f}°": "boost: CPU {:.0f}° ≥ {:.0f}° for {:g} min, PC fans at max until {:.0f}°",
     "no pude escribir {}: {}": "could not write {}: {}", "ventilador {} vuelve a Auto: {}": "fan {} back to Auto: {}",
     "fancontrold listo, modo auto": "fancontrold ready, mode auto",
     "Sin servicio: ejecutá ./instalar.sh": "No service: run ./instalar.sh", "Iniciar con la sesión": "Start with the session", "Agrupar PC y GPU": "Group PC and GPU",
@@ -114,5 +117,6 @@ def resumen(e, s):
         return nombre(modo_general({"modos": d})) if len(set(d.values())) == 1 else _("mixto")
     modo = "PC " + etq(pc) + (" · GPU " + nombre(m["gpu"]) if "gpu" in m else "")
     modo += _(" (forzado a Auto por temperatura)") if e.get("motivo") else ""
+    modo += _(" · REFUERZO al máximo") if e.get("refuerzo") else ""
     rpm = " · ".join(f"{n} {nombre(m.get(str(i), 'auto'))}: {rpm_txt(r)}" for i, n, r in s["fans"])
     return _("Modo {} · CPU {}°").format(modo, f"{s['cpu']:.0f}") + (_(" · Ambiente {}°").format(f"{s['ambiente']:.0f}") if s["ambiente"] else "") + f"\n{rpm}"
