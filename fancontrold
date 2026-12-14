@@ -28,10 +28,10 @@ LIMIT_CPU = float(os.environ.get("FANCONTROL_LIMIT_CPU", os.environ.get("FANCONT
 # Refuerzo por temperatura de trabajo (todo configurable en /etc/fancontrol.env):
 # si la CPU pasa WORK_TEMP + ABOVE °C durante MINUTES seguidos, los ventiladores del PC van a 255 (sea cual sea el modo)
 # hasta que la CPU baje a WORK_TEMP - BELOW °C; ahí vuelve el modo elegido.
-WORK_TEMP = float(os.environ.get("FANCONTROL_WORK_TEMP", "39"))
-ABOVE = float(os.environ.get("FANCONTROL_WORK_ABOVE", "7"))
-MINUTES = float(os.environ.get("FANCONTROL_WORK_MINUTES", "10"))
-BELOW = float(os.environ.get("FANCONTROL_WORK_BELOW", "3"))
+WORK_TEMP = float(os.environ.get("FANCONTROL_WORK_TEMP_CPU", os.environ.get("FANCONTROL_WORK_TEMP", "39")))  # los nombres sin _CPU son los de la 1.3.0 y siguen valiendo
+ABOVE = float(os.environ.get("FANCONTROL_WORK_ABOVE_CPU", os.environ.get("FANCONTROL_WORK_ABOVE", "7")))
+MINUTES = float(os.environ.get("FANCONTROL_WORK_MINUTES_CPU", os.environ.get("FANCONTROL_WORK_MINUTES", "10")))
+BELOW = float(os.environ.get("FANCONTROL_WORK_BELOW_CPU", os.environ.get("FANCONTROL_WORK_BELOW", "3")))
 CICLO = 2.0
 MINIMO = 128  # el escalón más bajo que no para el ventilador (medido); 0 nunca se escribe
 

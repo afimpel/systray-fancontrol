@@ -1,5 +1,10 @@
 # Cambios / Changelog
 
+## 1.3.1 (2026-12-14)
+
+- Las cuatro variables de la temperatura de trabajo llevan `_CPU` (`FANCONTROL_WORK_TEMP_CPU`, `_WORK_ABOVE_CPU`, `_WORK_MINUTES_CPU`, `_WORK_BELOW_CPU`), como `FANCONTROL_LIMIT_CPU`. El instalador renombra las líneas conservando los valores y los nombres de la 1.3.0 siguen valiendo.
+- The four working-temperature variables now carry `_CPU` (`FANCONTROL_WORK_TEMP_CPU`, `_WORK_ABOVE_CPU`, `_WORK_MINUTES_CPU`, `_WORK_BELOW_CPU`), like `FANCONTROL_LIMIT_CPU`. The installer renames the lines keeping their values and the 1.3.0 names still work.
+
 ## 1.3.0 (2026-12-14)
 
 - Temperatura de trabajo (todo configurable en `/etc/fancontrol.env`): si la CPU pasa 39 + 7 °C durante 10 min seguidos, los ventiladores del PC van al 100 % (255) hasta que baje a 39 − 3 °C, y vuelve el modo elegido. Variables `FANCONTROL_WORK_TEMP`, `_ABOVE`, `_MINUTES`, `_BELOW`. El estado expone `refuerzo`. `instalar.sh` ya no pisa el resto de `/etc/fancontrol.env`. Los umbrales pasan a `FANCONTROL_LIMIT_CPU` y `FANCONTROL_LIMIT_GPU` (los `FANCONTROL_LIMITE_*` siguen valiendo).

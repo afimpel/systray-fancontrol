@@ -13,7 +13,7 @@ The interface speaks English when the system language is English (`LANG=en_*`) o
   **Note:** on the T7610 there are only two manual steps, measured across all 5 levels: **low** (128 and 160) and **high** (192, 224 and 255). The middle levels are not intermediate speeds.
   `sudo` is not needed: the service accepts your user and root.
 - `fancontrol-tray`: two tray icons, each with its own menu: **PC** (CPU temperature, one color per level, the 6 levels and a submenu per fan with its RPM) and **GPU** (its temperature and the 6 levels). With `agrupar=si` in `~/.config/fancontrol/tray.conf` (or the "Group PC and GPU" menu item, which restarts the tray) you get a single icon with PC and GPU blocks in the same menu. Default: separate.
-- **Working temperature** (in `/etc/fancontrol.env`, kept by the installer): if the CPU stays above `FANCONTROL_WORK_TEMP` + `FANCONTROL_WORK_ABOVE` (39 + 7 = 46 °C) for `FANCONTROL_WORK_MINUTES` (10) straight minutes, the PC fans go to 255 —whatever the mode— until the CPU drops to `FANCONTROL_WORK_TEMP` − `FANCONTROL_WORK_BELOW` (39 − 3 = 36 °C); then the chosen mode comes back. After editing: `sudo systemctl restart fancontrold`.
+- **Working temperature** (in `/etc/fancontrol.env`, kept by the installer): if the CPU stays above `FANCONTROL_WORK_TEMP_CPU` + `FANCONTROL_WORK_ABOVE_CPU` (39 + 7 = 46 °C) for `FANCONTROL_WORK_MINUTES_CPU` (10) straight minutes, the PC fans go to 255 —whatever the mode— until the CPU drops to `FANCONTROL_WORK_TEMP_CPU` − `FANCONTROL_WORK_BELOW_CPU` (39 − 3 = 36 °C); then the chosen mode comes back. After editing: `sudo systemctl restart fancontrold`.
 
 ## Screenshots
 
@@ -63,10 +63,10 @@ Variables in `/etc/fancontrol.env` (the installer adds the missing ones with the
 
 | Variable | Default | What it does |
 |---|---|---|
-| `FANCONTROL_WORK_TEMP` | 39 | CPU working temperature (°C) |
-| `FANCONTROL_WORK_ABOVE` | 7 | Degrees above the working temperature that trigger the boost (39 + 7 = 46 °C) |
-| `FANCONTROL_WORK_MINUTES` | 10 | Straight minutes above it before it kicks in (decimals allowed) |
-| `FANCONTROL_WORK_BELOW` | 3 | The boost (PC at 100 %) lasts until the CPU is this many degrees under the working temperature (39 − 3 = 36 °C) |
+| `FANCONTROL_WORK_TEMP_CPU` | 39 | CPU working temperature (°C) |
+| `FANCONTROL_WORK_ABOVE_CPU` | 7 | Degrees above the working temperature that trigger the boost (39 + 7 = 46 °C) |
+| `FANCONTROL_WORK_MINUTES_CPU` | 10 | Straight minutes above it before it kicks in (decimals allowed) |
+| `FANCONTROL_WORK_BELOW_CPU` | 3 | The boost (PC at 100 %) lasts until the CPU is this many degrees under the working temperature (39 − 3 = 36 °C) |
 | `FANCONTROL_LIMIT_CPU` | 65 | CPU at this value or more: anything not at Max goes back to Auto |
 | `FANCONTROL_LIMIT_GPU` | 75 | Same for the GPU |
 

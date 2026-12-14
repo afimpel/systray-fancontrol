@@ -17,8 +17,10 @@ install -m644 "$aqui/nucleo.py" "$aqui/VERSION" /usr/local/lib/fancontrol/
 touch /etc/fancontrol.env
 sed -i '/^FANCONTROL_UID=/d' /etc/fancontrol.env
 printf 'FANCONTROL_UID=%s\n' "$SUDO_UID" >> /etc/fancontrol.env
+# la 1.3.0 las llamaba FANCONTROL_WORK_{TEMP,ABOVE,MINUTES,BELOW} (sin _CPU): se renombra conservando el valor
+sed -i -E 's/^FANCONTROL_WORK_(TEMP|ABOVE|MINUTES|BELOW)=/FANCONTROL_WORK_\1_CPU=/' /etc/fancontrol.env
 # temperatura de trabajo: se agregan los valores por defecto solo si faltan (los que ya editó el usuario no se tocan)
-for kv in FANCONTROL_WORK_TEMP=39 FANCONTROL_WORK_ABOVE=7 FANCONTROL_WORK_MINUTES=10 FANCONTROL_WORK_BELOW=3; do
+for kv in FANCONTROL_WORK_TEMP_CPU=39 FANCONTROL_WORK_ABOVE_CPU=7 FANCONTROL_WORK_MINUTES_CPU=10 FANCONTROL_WORK_BELOW_CPU=3; do
     grep -q "^${kv%%=*}=" /etc/fancontrol.env || echo "$kv" >> /etc/fancontrol.env
 done
 install -m644 "$aqui/fancontrold.service" /etc/systemd/system/fancontrold.service

@@ -10,7 +10,7 @@ Control de los ventiladores de una **Dell Precision T7610** (`dell_smm_hwmon`, 4
   Los niveles 0-5 son PWM lineal (nivel × 51) con piso en 128; el 0 aplica el mínimo seguro (nunca para el ventilador). **Ojo:** en el T7610 hay solo dos escalones manuales, medidos en los 5 niveles: **bajo** (128 y 160) y **alto** (192, 224 y 255). Los niveles del medio no son velocidades intermedias.
   `sudo` no hace falta: el servicio acepta a tu usuario y a root.
 - `fancontrol-tray`: dos íconos en la bandeja, cada uno con su menú: **PC** (temperatura de CPU, color por nivel, los 6 niveles y un submenú por ventilador con su RPM) y **GPU** (su temperatura y los 6 niveles). Con `agrupar=si` en `~/.config/fancontrol/tray.conf` (o el ítem «Agrupar PC y GPU» del menú, que reinicia la bandeja) queda un solo ícono con los bloques PC y GPU en el mismo menú. Por defecto: separados.
-- **Temperatura de trabajo** (en `/etc/fancontrol.env`, el instalador la conserva): si la CPU pasa `FANCONTROL_WORK_TEMP` + `FANCONTROL_WORK_ABOVE` (39 + 7 = 46 °C) durante `FANCONTROL_WORK_MINUTES` (10) seguidos, los ventiladores del PC van a 255 —sea cual sea el modo— hasta que la CPU baje a `FANCONTROL_WORK_TEMP` − `FANCONTROL_WORK_BELOW` (39 − 3 = 36 °C); ahí vuelve el modo elegido. Después de editar: `sudo systemctl restart fancontrold`.
+- **Temperatura de trabajo** (en `/etc/fancontrol.env`, el instalador la conserva): si la CPU pasa `FANCONTROL_WORK_TEMP_CPU` + `FANCONTROL_WORK_ABOVE_CPU` (39 + 7 = 46 °C) durante `FANCONTROL_WORK_MINUTES_CPU` (10) seguidos, los ventiladores del PC van a 255 —sea cual sea el modo— hasta que la CPU baje a `FANCONTROL_WORK_TEMP_CPU` − `FANCONTROL_WORK_BELOW_CPU` (39 − 3 = 36 °C); ahí vuelve el modo elegido. Después de editar: `sudo systemctl restart fancontrold`.
 
 ## Capturas
 
@@ -62,10 +62,10 @@ Variables en `/etc/fancontrol.env` (el instalador agrega las que faltan con su v
 
 | Variable | Defecto | Qué hace |
 |---|---|---|
-| `FANCONTROL_WORK_TEMP` | 39 | Temperatura de trabajo de la CPU (°C) |
-| `FANCONTROL_WORK_ABOVE` | 7 | Grados por encima de la de trabajo que disparan el refuerzo (39 + 7 = 46 °C) |
-| `FANCONTROL_WORK_MINUTES` | 10 | Minutos seguidos por encima para que se active (acepta decimales) |
-| `FANCONTROL_WORK_BELOW` | 3 | El refuerzo (PC al 100 %) sigue hasta bajar a esta cantidad de grados bajo la de trabajo (39 − 3 = 36 °C) |
+| `FANCONTROL_WORK_TEMP_CPU` | 39 | Temperatura de trabajo de la CPU (°C) |
+| `FANCONTROL_WORK_ABOVE_CPU` | 7 | Grados por encima de la de trabajo que disparan el refuerzo (39 + 7 = 46 °C) |
+| `FANCONTROL_WORK_MINUTES_CPU` | 10 | Minutos seguidos por encima para que se active (acepta decimales) |
+| `FANCONTROL_WORK_BELOW_CPU` | 3 | El refuerzo (PC al 100 %) sigue hasta bajar a esta cantidad de grados bajo la de trabajo (39 − 3 = 36 °C) |
 | `FANCONTROL_LIMIT_CPU` | 65 | CPU a este valor o más: lo que no esté en Máx vuelve a Auto |
 | `FANCONTROL_LIMIT_GPU` | 75 | Ídem para la GPU |
 
